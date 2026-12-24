@@ -1,0 +1,41 @@
+BHSHAI · Supabase account and messaging tests from 3.1 · 24 December 2026
+Supabase project vnbewutmzvillddbehyf · Mumbai · Free plan
+Live health check passed with DDS secret configured.
+Test registration email accepted and delivery confirmed by the recipient.
+Database checks found row-level security enabled on 10 tables.
+The anonymous and authenticated API roles had no direct read access.
+Live API checks used two temporary test accounts. No physical device was used.
+Responses below include the expected denials for anonymous inbox access and unverified registration.
+friends/inbox 401
+register 403
+login 200
+login 200
+profile 200
+profile 200
+friends/people 200
+friends/follow 200
+friends/people 200
+friends/people 200
+friends/chat 200
+friends/inbox 200
+friends/chat 200
+friends/read 200
+friends/chat 200
+friends/inbox 200
+friends/chat 200
+friends/read 200
+Two-way delivery verified.
+account 200
+account 200
+Temporary accounts removed.
+Database cleanup check passed. Zero test accounts remain.
+
+BHSHAI Connect 3.2.0 · Supabase and external API checks · 24 December 2026
+Hosted health returned ready with email and search secrets configured.
+POST web-search without session returned 401.
+Temporary account login returned 200.
+Authenticated POST web-search returned 200 and five HTTPS results for a public current affairs question.
+A separate streamed AI gateway request using those excerpts returned cited text with four valid source numbers, and reported cost 0. Citation syntax was checked. This is not proof of factual accuracy.
+Temporary account deletion returned 200. SQL confirmed zero matching temporary accounts.
+Tests on this release sent no further verification emails.
+No physical phone was used. Android UI tests use Robolectric and synthetic profile data. Remote service requests were tested separately.

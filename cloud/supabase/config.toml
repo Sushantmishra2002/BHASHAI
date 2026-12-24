@@ -1,0 +1,12 @@
+project_id = "bhshai"
+[functions.bhshai]
+enabled = true
+# OTP endpoints are public. The function authenticates app sessions for every private route.
+verify_jwt = false
+entrypoint = "./functions/bhshai/index.ts"
+
+[functions.download]
+enabled = true
+# The APK is public. This read-only endpoint serves a single pinned release.
+verify_jwt = false
+entrypoint = "./functions/download/index.ts"

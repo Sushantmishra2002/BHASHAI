@@ -1,0 +1,38 @@
+local.bhashai.ChatTest
+  PASS approvalBeforeNetwork
+  PASS messagesContainEveryPage
+  PASS sourceDetection
+  PASS translationParser
+  PASS importHistory
+  PASS responseStream
+  PASS attachWithoutManualExtraction
+  PASS dateFromChatWithoutNetwork
+  PASS calculations
+  PASS microphoneFormat
+local.bhashai.FeatureTest
+  PASS languageClues
+  PASS citationsAndMissingFacts
+  PASS conversationsReopenWithFiles
+  PASS multilingualDocx
+  PASS activityPlanAndControls
+  PASS plainTextAndMissingModel
+  PASS digitalPdfPages
+  PASS blockedArchive
+local.bhashai.LaunchTest
+  PASS onboardingAndNavigation
+local.bhashai.LocalTest
+  PASS chunksPreserveUnicode
+  PASS fixedSecureOrigin
+  PASS privateReasoning
+local.bhashai.RealtimeTest
+  PASS separateIntents
+  PASS localCalendar
+  PASS cityWeather
+  PASS validateCitations
+local.bhashai.SocialTest
+  PASS messagesStayOrdered
+  PASS handles
+  PASS authenticatedSessionsOnly
+local.bhashai.TabsTest
+  PASS allTabs
+30 tests passed

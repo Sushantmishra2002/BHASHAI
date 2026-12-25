@@ -1,0 +1,15 @@
+{
+  "name": "BHSHAI Connect",
+  "short_name": "BHSHAI",
+  "description": "Chat, translate and stay in touch across languages.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f7faf3",
+  "background_color": "#f7faf3",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon.webp", "type": "image/webp", "sizes": "512x512" }
+  ]
+}

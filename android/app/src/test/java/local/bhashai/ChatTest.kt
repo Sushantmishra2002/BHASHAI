@@ -208,7 +208,51 @@ class TabsTest {
                 }
                 if(index==2)shot("08-translate")
                 if(index==5)shot("09-voice")
-                if(index==6){m.friendsTab="search";shot("09b-find");m.friendsTab="inbox"}
+                if(index==6){
+                    m.friendsTab="search";shot("09b-find");m.friendsTab="inbox"
+                    val friend=obj("id" to fresh(),"username" to "haru","follower" to 1,"following" to 1)
+                    m.friendLanguage="hi"
+                    m.messageTranslator=object:MessageTranslator(){
+                        override suspend fun read(text:String,target:String):String{
+                            assertEquals("hi",target);assertEquals("明日、学校で会いましょう。",text)
+                            return "चलो कल स्कूल में मिलते हैं."
+                        }
+                    }
+                    m.link=object:Link(){
+                        override fun bytes(path:String,method:String,json:JSONObject?):ByteArray{
+                            val r=when{
+                                path.startsWith("friends/chat")->obj("items" to JSONArray().put(
+                                    obj("seq" to 11,"body" to "明日、学校で会いましょう。","sender" to friend.str("id"),"sent" to 1798210800000L)),
+                                    "canSend" to true,"person" to friend)
+                                path.startsWith("friends/inbox")->obj("items" to JSONArray())
+                                else->obj("state" to "idle")
+                            }
+                            return r.toString().toByteArray()
+                        }
+                    }
+                    m.peer=friend
+                    // Lazy lists first compose visible rows during measure/draw.
+                    fun awaitContent(expected:String){
+                        val buffer=Bitmap.createBitmap(v.width,v.height,Bitmap.Config.ARGB_8888)
+                        try{
+                            repeat(22){
+                                render()
+                                v.draw(Canvas(buffer))
+                                if(walk(findOwner(v)!!.rootSemanticsNode).any{node->
+                                    node.config.getOrNull(SemanticsProperties.Text)?.any{it.text==expected}==true
+                                })return
+                            }
+                            fail("Missing message: "+expected)
+                        }finally{buffer.recycle()}
+                    }
+                    awaitContent("चलो कल स्कूल में मिलते हैं.")
+                    shot("09c-translated")
+                    click("Show original")
+                    awaitContent("明日、学校で会いましょう。")
+                    shot("09d-original")
+                    click("Show translation")
+                    m.peer=null;m.link=null;render()
+                }
                 if(index==3)shot("10-history")
                 if(index==4){
                     shot("11-profile")

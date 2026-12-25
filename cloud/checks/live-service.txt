@@ -39,3 +39,12 @@ A separate streamed AI gateway request using those excerpts returned cited text 
 Temporary account deletion returned 200. SQL confirmed zero matching temporary accounts.
 Tests on this release sent no further verification emails.
 No physical phone was used. Android UI tests use Robolectric and synthetic profile data. Remote service requests were tested separately.
+
+BHSHAI Connect 3.3.0 · 25 December 2026
+Google translation API detected Japanese and returned Hindi, and detected Hindi and returned Japanese.
+The hosted Supabase service rejected one-way calling with HTTP 403.
+Two test accounts then followed each other and used live start, incoming, accept, signal and pulse endpoints.
+Two WebRTC test clients on one host sent synthetic audio over loopback and each decoded 94 frames.
+Removing a follow ended the signaling session. No real user was called or emailed.
+Both temporary accounts were deleted. Verified no test accounts or active calls remained and RLS was enabled on both new tables.
+No physical device, cross-network NAT traversal, microphone, speaker routing or background operation was verified.

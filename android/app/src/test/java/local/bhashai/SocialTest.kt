@@ -19,6 +19,20 @@ class SocialTest {
         assertFalse(validSession(obj("id" to "device")))
         assertFalse(validSession(account.put("id","device")))
     }
+    @Test fun receiverLanguage(){
+        assertEquals("hi",incomingTarget("one","two","hi",true,"こんにちは"))
+        assertEquals("ja",incomingTarget("two","one","ja",true,"नमस्ते"))
+        assertNull(incomingTarget("one","one","hi",true,"Hello"))
+        assertNull(incomingTarget("one","two","",true,"Hello"))
+        assertNull(incomingTarget("one","two","hi",false,"Hello"))
+        assertNull(incomingTarget("one","two","hi",true,"https://example.org"))
+        assertNull(incomingTarget("one","two","hi",true,"123 🙏"))
+    }
+    @Test fun callingPermissions(){
+        for(inbound in 0..1)for(outbound in 0..1)
+            assertEquals(inbound==1&&outbound==1,canCall(obj("following" to outbound,"follower" to inbound)))
+        assertFalse(canCall(JSONObject()))
+    }
     @Test fun handles(){
         assertTrue(validHandle("sushant_1"))
         assertTrue(validHandle("study.jp"))

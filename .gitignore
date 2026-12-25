@@ -38,3 +38,4 @@ __pycache__/
 .DS_Store
 Thumbs.db
 release-parts/
+cloud/supabase/.temp/

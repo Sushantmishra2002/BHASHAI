@@ -4,6 +4,7 @@ import {PGlite} from "@electric-sql/pglite"
 import {readFile} from "node:fs/promises"
 const db=new PGlite()
 await db.exec("BEGIN;"+await readFile(new URL("../supabase/migrations/20261224161255_bhshai_accounts_and_friends.sql",import.meta.url),"utf8")+"COMMIT;")
+await db.exec(await readFile(new URL("../supabase/migrations/20261225132428_mutual_voice_calls.sql",import.meta.url),"utf8"))
 const env={testing:true,DB:{
  async query({text,values}){
    const r=await db.query(text,values)
@@ -113,9 +114,56 @@ token=c.token
 assert.equal((await api(chat(a.id))).items.length,0)
 assert.equal((await inbox()).items.length,0)
 token=b.token
+const voice=(action,body,status=200)=>api("calls/"+action,body,"POST",status)
+const incoming=()=>api("calls/incoming")
+await voice("start",{peer:a.id},403)
 await action("follow",a.id)
+const ring=await voice("start",{peer:a.id})
+assert.equal(ring.state,"ringing")
+const {id}=ring
+await voice("accept",{id},409)
+await voice("start",{peer:a.id},409)
+token=c.token
+assert.equal((await incoming()).state,"idle")
+await voice("accept",{id},409)
+assert.equal((await voice("pulse",{id})).state,"ended")
+await voice("end",{id})
+token=a.token
+assert.equal((await incoming()).peer,b.id)
+await voice("accept",{id})
+token=login.token
+await voice("accept",{id},409)
+assert.equal((await voice("pulse",{id})).state,"ended")
+token=b.token
+const sdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:test\r\na=fingerprint:sha-256 00:00\r\n"
+await voice("signal",{id,sdp:sdp+"m=video 9\r\n"},400)
+await voice("signal",{id,sdp})
+token=a.token
+assert.equal((await voice("pulse",{id})).remote,sdp)
+await voice("signal",{id,sdp:sdp+"a=sendrecv\r\n"})
+token=b.token
+assert.ok((await voice("pulse",{id})).remote.includes("sendrecv"))
+await voice("pulse",{id,connected:true})
+assert.equal((await db.query("SELECT offer FROM bhshai.voice_calls")).rows[0].offer,null)
 await action("follower",a.id,"DELETE")
+assert.equal((await voice("pulse",{id})).state,"ended")
+token=a.token
+await action("follow",b.id)
+const next=await voice("start",{peer:b.id})
+token=b.token
+await voice("end",{id:next.id})
+assert.equal((await incoming()).state,"idle")
+const stale=await voice("start",{peer:a.id})
+await db.query("UPDATE bhshai.voice_calls SET expires=0")
+token=a.token
+await voice("accept",{id:stale.id},409)
+assert.equal((await incoming()).state,"idle")
+await voice("start",{peer:b.id})
+token=b.token
+console.log("Mutual-only calling, busy, expiry, decline, cross-account and device isolation, SDP exchange and unfollow termination passed.")
 await action("block",a.id)
+assert.equal((await db.query("SELECT * FROM bhshai.voice_slots")).rows.length,0)
+await voice("start",{peer:a.id},403)
 assert.equal((await people("blocked")).items.length,1)
 token=a.token
 await api(chat(b.id),null,"GET",404)

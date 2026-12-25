@@ -1,4 +1,4 @@
-package: name='app.bhshai.connect' versionCode='10' versionName='3.2.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='app.bhshai.connect' versionCode='11' versionName='3.3.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 sdkVersion:'28'
 targetSdkVersion:'35'
 application-label:'BHSHAI Connect'

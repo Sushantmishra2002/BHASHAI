@@ -153,6 +153,7 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
             }
                 androidx.compose.animation.AnimatedVisibility(visible=state=="splash",exit=androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(280))){Preloader()}
             }
+            if(state=="main"&&!guest&&link!=null)CallOverlay()
             consent?.let{run->
                 AlertDialog(onDismissRequest={consent=null},title={Text("Use free online tools?")},text={
                     Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){

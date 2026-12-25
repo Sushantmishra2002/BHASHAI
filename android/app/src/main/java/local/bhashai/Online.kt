@@ -213,7 +213,7 @@ class Online {
         if(remember&&text.length<5000)synchronized(cache){cache[key]=result}
         result
     }
-    internal suspend fun lookup(url:HttpUrl):String=read(Request.Builder().header("User-Agent","BHSHAI/3.2 (Android; multilingual student app)").url(url).build()){
+    internal suspend fun lookup(url:HttpUrl):String=read(Request.Builder().header("User-Agent","BHSHAI/3.3 (Android; multilingual student app)").url(url).build()){
         if(it.source().request(1500001L))throw IOException("Response too large")
         it.source().readUtf8()
     }

@@ -1,8 +1,8 @@
-# BHSHAI Connect for Android · 3.2.0
+# BHSHAI Connect for Android · 3.3.0
 
-BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging. The Android app connects to Supabase for verified accounts, history, friends and live search.
+BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. The Android app connects to Supabase for verified accounts, history, friends and live search.
 
-[Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.3.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
   <img src="cloud/checks/screens/04-sign-in.png" width="22%" alt="Log in and sign up">
@@ -16,15 +16,15 @@ BHSHAI Connect combines multilingual AI chat, text and voice translation, docume
 | Directory | Contents |
 | --- | --- |
 | [android](android) | Kotlin and Java app, resources, Gradle wrapper and tests |
-| [cloud/supabase](cloud/supabase) | PostgreSQL migration, API and read-only APK download function |
+| [cloud/supabase](cloud/supabase) | PostgreSQL migrations, API and read-only APK download function |
 | [cloud/tests](cloud/tests) | Database, account, messaging, search and service checks |
 | [cloud/checks](cloud/checks) | Test reports, rendered screens and release verification |
 
-Use the existing hosted app for normal use. For an independent deployment, create a separate Supabase project, apply the migration in a transaction, configure the two provider secrets below, deploy the functions and change `bhshaiProject` in [android/gradle.properties](android/gradle.properties) before building. The public project reference is part of the client. Keep private keys, local Android configuration, account data and generated binaries outside source control.
+Use the existing hosted app for normal use. For an independent deployment, create a separate Supabase project, apply the migrations in timestamp order, each in a transaction, configure the two provider secrets below, deploy the functions and change `bhshaiProject` in [android/gradle.properties](android/gradle.properties) before building. The public project reference is part of the client. Keep private keys, local Android configuration, account data and generated binaries outside source control.
 
 ## Install and sign in
 
-Download BHSHAI-Connect.apk completely (60,205,014 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 10. This is a signed debug test build. The previous signing key was unavailable, so this package installs alongside BHSHAI. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (66,932,469 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 11. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -41,6 +41,25 @@ The app sends registration, password recovery, login, profile, saved activity, f
 3. Open Friends → Messages for conversations and unread counts. While connected, open chats check for new messages about 1.4 seconds after each response. The inbox checks about every 5.5 seconds. Network latency adds to these times. There are no push notifications when the app is closed.
 4. You can unfollow, remove a follower or block someone. Blocking removes both follows and hides the thread. Unblocking does not restore follows. Messages are stored on the server without end-to-end encryption. Private mode only applies to study activity. Account deletion removes messages for both participants.
 
+## Read messages in your language
+
+Open Friends or any conversation and tap **Read messages in**. Choose a language or select **Original messages** to turn translation off. The setting is saved for this account on this device. It applies to incoming message bubbles and inbox previews. Your friend can choose a different language independently.
+
+Incoming text is sent to Google Translate when you opt in. The original stays in the conversation. Tap **Show original** or **Show translation** to switch views. Your own messages stay in the language you typed. If a translation fails, the original is still readable and you can retry. Translation quality and availability vary by language. Turning off online tools pauses translation.
+
+<p><img src="cloud/checks/screens/09c-translated.png" width="28%" alt="A translated Hindi message in a conversation"><img src="cloud/checks/screens/09d-original.png" width="28%" alt="The original Japanese message in the same conversation"></p>
+
+## Voice calls
+
+1. Both people should update BHSHAI Connect and follow each other. Leave the app open on both phones for incoming calls. The app checks for invitations on every signed-in screen while visible.
+2. Open a conversation, tap the phone icon beside the friend's name, then grant microphone access. The other person can answer or decline. An invitation expires after 45 seconds.
+3. Once connected, use Mute, Speaker or End call. An Android microphone foreground service supports ongoing calls in the background. Incoming calls cannot wake a closed app. Unfollowing, removing a follower, blocking or signing out removes the server session. The other device disconnects on its next check.
+4. Voice uses an encrypted WebRTC audio stream. The server exchanges connection information and does not record audio. A peer may learn your network address. The app uses Google and Cloudflare STUN servers. Some mobile networks, VPNs and firewalls require a TURN relay. No relay or billing account is configured. If the connection fails, try another network. Voice conversations are not translated.
+
+### Check an update on two phones
+
+Try Japanese on one phone and Hindi on the other. Confirm the original message reappears when requested. Check both inboxes. Try calling before and after following back. While connected, speak in both directions, then test mute, speaker, backgrounding an active call and ending the call. Verify that a blocked user cannot reconnect.
+
 ## Hosting and verification mail
 
 The [Supabase project](https://supabase.com/dashboard/project/vnbewutmzvillddbehyf) uses the Free plan. Supabase can pause it after a week of inactivity. Use the project dashboard to restore a paused project. The [pricing page](https://supabase.com/pricing) describes free limits. The app does not activate paid plans.
@@ -53,7 +72,7 @@ TAVILY_API_KEY is stored in the same Supabase Secrets panel. The app calls POST 
 
 ## Backend source and tests
 
-The cloud directory contains the deployed PostgreSQL migration, the bhshai Edge Function, and tests. The migration has already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
+The cloud directory contains the deployed PostgreSQL migrations, both Edge Functions, and tests. Both migrations have already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
 
 From cloud, install the development dependency with `npm ci` and run `npm test`. The tests use an isolated PostgreSQL environment and simulated email. Run node tests/health.mjs vnbewutmzvillddbehyf to check the hosted deployment without sending an email. The checks directory includes Android test results, database test results, live checks and the APK signature and hash.
 

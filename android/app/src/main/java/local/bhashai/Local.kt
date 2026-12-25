@@ -60,15 +60,15 @@ fun JSONArray.rows()=List(length()){getJSONObject(it)}
 fun JSONObject.str(k:String)=if(isNull(k)) "" else optString(k)
 class Failure(val status:Int,msg:String):IOException(msg)
 val HOST=BuildConfig.API_BASE
-class Link {
+open class Link {
     var token=""
     private val client=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).connectTimeout(12,TimeUnit.SECONDS).readTimeout(45,TimeUnit.SECONDS).build()
     fun stop(){client.dispatcher.cancelAll()}
-    fun bytes(path:String,method:String="GET",json:JSONObject?=null):ByteArray {
+    open fun bytes(path:String,method:String="GET",json:JSONObject?=null):ByteArray {
         require(path.isNotEmpty()&&!path.contains("..")&&!path.startsWith("/"))
         val body=if(json!=null||method in listOf("POST","PUT"))(json?:obj()).toString().toRequestBody("application/json".toMediaType()) else null
-        val request=Request.Builder().url(HOST+"/v1/"+path).method(method,body).header("User-Agent","BHSHAI/3.2 (Android)").apply{
+        val request=Request.Builder().url(HOST+"/v1/"+path).method(method,body).header("User-Agent","BHSHAI/3.3 (Android)").apply{
             if(token.isNotEmpty())header("Authorization","Bearer $token")
         }.build()
         client.newCall(request).execute().use{r->

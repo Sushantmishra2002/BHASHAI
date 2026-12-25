@@ -31,8 +31,10 @@ local.bhashai.RealtimeTest
   PASS validateCitations
 local.bhashai.SocialTest
   PASS messagesStayOrdered
+  PASS callingPermissions
   PASS handles
+  PASS receiverLanguage
   PASS authenticatedSessionsOnly
 local.bhashai.TabsTest
   PASS allTabs
-30 tests passed
+32 tests passed

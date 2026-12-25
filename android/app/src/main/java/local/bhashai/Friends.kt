@@ -53,6 +53,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
             Column(Modifier.weight(1f)){Title("Friends");Note("Your username is @"+handle)}
             Icon(painterResource(R.drawable.ic_friends),null,Modifier.size(35.dp),tint=MaterialTheme.colorScheme.primary)
         }
+        FriendLanguage()
         Field("Search by username",term){
             term=it.trim().removePrefix("@").take(32)
             friendsTab=if(term.isEmpty())"inbox" else "search"
@@ -65,7 +66,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
                 }
             }
         }
-        if(friendsTab=="search")Note("Enter a username, then tap Follow. Follow each other so either of you can start a chat.")
+        if(friendsTab=="search")Note("Enter a username, then tap Follow. Follow each other to start voice calls.")
         key(friendsTab){NetworkList(friendsTab,term){peer=it}}
     }
 }
@@ -127,7 +128,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
             }
             Panel{
                 if(inbox){
-                    Column(Modifier.fillMaxWidth().clickable{open(p)}){Identity(p,label);Text(stamp(p),fontSize=12.sp,modifier=Modifier.align(Alignment.End))}
+                    Column(Modifier.fillMaxWidth().clickable{open(p)}){FriendText(p,true){body->Identity(p,if(p.str("sender")==id)"You · "+body else body)};Text(stamp(p),fontSize=12.sp,modifier=Modifier.align(Alignment.End))}
                 }else{
                     Identity(p,label)
                     if(kind=="blocked")Act("Unblock"){change(p,"block",true)}
@@ -159,6 +160,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
     val list=rememberLazyListState()
     val scope=rememberCoroutineScope()
     var messages by remember{mutableStateOf(emptyList<JSONObject>())}
+    var mutual by remember{mutableStateOf(false)}
     var canSend by remember{mutableStateOf(false)}
     var older by remember{mutableStateOf(false)}
     var loaded by remember{mutableStateOf(false)}
@@ -192,6 +194,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
                     val atBottom=list.firstVisibleItemIndex==0
                     if(!loaded)older=r.optBoolean("more")
                     if(batch.isNotEmpty()){messages=mergeThread(messages,batch);cursor=batch.last().getLong("seq")}
+                    mutual=canCall(r.getJSONObject("person"))
                     canSend=r.optBoolean("canSend");loaded=true;error=""
                     if(batch.isNotEmpty()&&atBottom)list.scrollToItem(0)
                     val incoming=messages.lastOrNull{it.str("sender")==uid}?.optLong("seq")?:0
@@ -225,10 +228,12 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
         Row(verticalAlignment=Alignment.CenterVertically){
             IconButton({close()}){Icon(Icons.Default.ArrowBack,"Back to friends")}
             Box(Modifier.weight(1f)){Identity(identity,if(!loaded)"Connecting…" else if(error=="")"Direct messages" else "Reconnecting…")}
-            TextButton({confirm=true}){Text("Block")}
+            CallButton(identity,loaded&&error.isEmpty()&&mutual,loaded)
+            TextButton({confirm=true},contentPadding=PaddingValues(4.dp)){Text("Block")}
         }
-        HorizontalDivider(Modifier.padding(vertical=10.dp))
-        Note("Messages are saved for both people, even in private mode.")
+        FriendLanguage()
+        if(loaded&&!mutual&&error.isEmpty())Note("Follow each other to enable voice calls.")
+        if(privateMode)Note("Both people keep these messages, even in private mode.")
         if(error!="")Note(error)
         if(loaded&&messages.isEmpty())Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center){Note("Say hello to @"+person.str("username"))}
         else LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=list,reverseLayout=true,verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=14.dp)){
@@ -238,7 +243,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
                     Surface(Modifier.widthIn(max=282.dp),shape=RoundedCornerShape(19.dp,19.dp,if(mine)4.dp else 19.dp,if(mine)19.dp else 4.dp),
                         color=if(mine)forest else MaterialTheme.colorScheme.surface,contentColor=if(mine)Color.White else MaterialTheme.colorScheme.onSurface){
                         Column(Modifier.padding(horizontal=14.dp,vertical=9.dp)){
-                            SelectionContainer{Text(row.str("body"))}
+                            FriendText(row){body->SelectionContainer{Text(body)}}
                             Text(stamp(row),fontSize=11.sp,modifier=Modifier.align(Alignment.End))
                         }
                     }

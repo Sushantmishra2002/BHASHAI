@@ -32,6 +32,10 @@ class Model(val app:Application):AndroidViewModel(app) {
     var notice by mutableStateOf("")
     var handle by mutableStateOf("")
     var verifiedEmail by mutableStateOf("")
+    var friendLanguage by mutableStateOf("")
+    var messageTranslator=MessageTranslator()
+        internal set
+    val calls=VoiceCalls(app,viewModelScope)
     var friendsTab by mutableStateOf("inbox")
     var peer by mutableStateOf<JSONObject?>(null)
     val guest get()=id=="device"
@@ -80,7 +84,7 @@ class Model(val app:Application):AndroidViewModel(app) {
     var consent by mutableStateOf<(() -> Unit)?>(null)
     val live get()=policy!="local"
     fun chooseNetwork(value:String){
-        net.clear()
+        net.clear();messageTranslator.clear()
         policy=value
         access.edit().putString("mode",value).apply()
     }
@@ -142,7 +146,7 @@ class Model(val app:Application):AndroidViewModel(app) {
         val t=research;research=null
         if(t!=null)Thread{runCatching{t?.close()}}.start()
     }
-    override fun onCleared(){net.clear();tts?.shutdown();languageEngine.clear();releaseModels()}
+    override fun onCleared(){calls.shutdown();messageTranslator.clear();net.clear();tts?.shutdown();languageEngine.clear();releaseModels()}
     fun voice(tag:String)=if(!ready)null else tts?.voices?.firstOrNull{
         !it.isNetworkConnectionRequired && it.locale.language==java.util.Locale.forLanguageTag(tag).language && "notInstalled" !in it.features.orEmpty()
     }
@@ -198,6 +202,7 @@ class Model(val app:Application):AndroidViewModel(app) {
         check(validSession(info))
         id=info.str("id");handle=info.str("username");verifiedEmail=info.str("email")
         link=Link().apply{token=info.str("token")}
+        friendLanguage=app.getSharedPreferences("friend.language",0).getString(id,"").orEmpty().takeIf{tag->languages.any{it.tag==tag}}.orEmpty()
         profile=obj("name" to handle,"role" to "Student")
         try{
         shelf.read(id)?.let{
@@ -264,6 +269,7 @@ class Model(val app:Application):AndroidViewModel(app) {
         tasks=emptyList();planTitle="";planId=fresh();tts?.stop();page="main"
     }
     suspend fun forget()=withContext(NonCancellable){
+        friendLanguage="";messageTranslator.clear();calls.shutdown()
         id="";link=null;online=false;handle="";verifiedEmail="";peer=null;friendsTab="inbox";privateMode=false;photo=null;items=emptyList();profile=obj();prefs=obj()
         net.clear();chooseNetwork("ask");languageEngine.clear();openFiles=false;dictate=false;detected="";attachmentName="";autoAnswer=true;resetContent();caps=obj();answer="en";target="hi";source="auto";voiceFrom="auto";textFrom="auto";consent=null;avatar=""
         stage.value="auth"

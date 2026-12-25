@@ -1,3 +1,4 @@
+import {calls} from "./calls.js"
 import {webSearch} from "./search.js"
 const json=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 function check(ok,msg="Invalid request",status=400){if(!ok)throw Object.assign(new Error(msg),{status})}
@@ -38,7 +39,7 @@ function shape(k,d){
 async function route(req,env){
  const url=new URL(req.url), q=url.searchParams,m=req.method, now=Date.now()
  const requestPath=url.pathname.replace(/^\/(?:functions\/v1\/)?bhshai(?=\/|$)/,"")
- if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.2.0"})
+ if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.3.0"})
  check(requestPath.startsWith("/v1/"),"Not found",404)
  const path=requestPath.slice(4)
  const sql=(text,...values)=>({text,values})
@@ -48,7 +49,7 @@ async function route(req,env){
  const rows=async(...args)=>(await query(...args)).rows
  if(path==="health"&&m==="GET"){
    await one("SELECT id FROM bhshai.accounts WHERE id='-'")
-   return json({product:"BHASHAI",displayName:"BHSHAI",status:"ready",version:3,emailConfigured:!!env.DDS_API_KEY,searchConfigured:!!env.TAVILY_API_KEY})
+   return json({product:"BHASHAI",displayName:"BHSHAI",status:"ready",version:4,emailConfigured:!!env.DDS_API_KEY,searchConfigured:!!env.TAVILY_API_KEY})
  }
  if(req.headers.get("origin")&&req.headers.get("origin")!==url.origin)check(false,"Wrong origin",403)
  const credentials=["login","recover","register","send-code","verify-code"].includes(path)
@@ -165,6 +166,7 @@ async function route(req,env){
    return json({id:user.id,username:user.username,email:user.email,token:secret})
  }
 
+ if(path.startsWith("calls/"))return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json})
  if(path==="web-search"&&m==="POST"){
    check(typeof b.query==="string"&&b.query.trim().length>=2&&b.query.length<=400,"Enter a short search question.")
    await throttle("search",10)

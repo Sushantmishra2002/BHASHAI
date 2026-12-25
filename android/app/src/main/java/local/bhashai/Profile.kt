@@ -88,7 +88,7 @@ import org.json.*
         Text("Allow microphone access in Android settings. Try system recognition if an offline voice is unavailable.")
         Act("Language packs"){page="packs"}
     }
-    if(panel==4)Panel{Logo(76.dp);Title("BHSHAI Connect 3.2.0");Note("Multilingual study assistant · Supabase · Kilo · OVHcloud · Tavily · Open-Meteo · Google Translate · Android speech · PDFBox. Verify generated answers before use.")}
+    if(panel==4)Panel{Logo(76.dp);Title("BHSHAI Connect 3.3.0");Note("Multilingual study assistant · Supabase · Kilo · OVHcloud · Tavily · Open-Meteo · Google Translate · Android speech · PDFBox. Verify generated answers before use.")}
     if(panel==0)Panel{
         photo?.let{Image(it.asImageBitmap(),tr("Profile"),Modifier.size(110.dp).clip(CircleShape))}
         Note("Photo · automatic square centre crop")

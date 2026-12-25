@@ -5,7 +5,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
-import org.webrtc.PeerConnection
+
 import java.io.IOException
 
 fun canCall(person:JSONObject)=person.optInt("following")==1&&person.optInt("follower")==1
@@ -18,7 +18,7 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
         var microphoneOff by mutableStateOf(false)
         var loud by mutableStateOf(false)
         var connected=false
-        var rtc:AudioPeer?=null
+        var rtc by mutableStateOf<AudioPeer?>(null)
         var route:CallRoute?=null
         var job:Job?=null
         var timer:Job?=null
@@ -60,7 +60,7 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
     }
     fun answer(s:Session){
         if(active!==s||!s.waiting)return
-        revision++;s.timer?.cancel();s.waiting=false
+        revision++;s.timer?.cancel();s.waiting=false;CallAlerts.clear(app)
         begin(s,null)
     }
     private fun begin(s:Session,peer:String?){
@@ -69,6 +69,11 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
             try{
                 s.service=true
                 VoiceService.start(app){finish(s,"Call ended")}
+                // Open the microphone before announcing an answer or sending an invitation.
+                val audio=AudioPeer(app){state->scope.launch{connection(s,state)}}
+                s.rtc=audio
+                audio.open()
+                ensureActive()
                 if(peer!=null){
                     // A quick cancel while the invitation is in flight must retract the server invitation.
                     withContext(NonCancellable){
@@ -83,7 +88,7 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
             catch(e:Failure){finish(s,e.message?:"Call unavailable.")}
             catch(_:IOException){finish(s,"Connection lost. Try calling again.")}
             catch(_:Exception){finish(s,"Couldn’t connect audio. Check microphone access and try another network.")}
-            catch(_:LinkageError){finish(s,"Voice calls are unavailable on this device.")}
+            catch(_:LinkageError){finish(s,"Check Android System WebView and try again.")}
         }
     }
     private suspend fun runCall(s:Session){
@@ -114,10 +119,9 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
             if(accepted==0L){
                 accepted=lastOK
                 s.status="Connecting audio…"
-                s.route=CallRoute(app){scope.launch{finish(s,"Audio interrupted")}}.also{it.open()}
-                val audio=AudioPeer(app){state->scope.launch{connection(s,state)}}
-                s.rtc=audio;audio.open()
-                if(!s.incoming)signal(s,audio.local(true))
+                val route=CallRoute(app){scope.launch{finish(s,"Audio interrupted")}}
+                s.route=route;route.open()
+                if(!s.incoming)signal(s,checkNotNull(s.rtc).local(true))
             }
             if(!remoteSet&&remote.isNotBlank()){
                 val audio=checkNotNull(s.rtc)
@@ -135,19 +139,19 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
         val r=s.link.request("signal",obj("id" to s.id,"sdp" to text))
         check(r.str("state")=="accepted")
     }
-    private fun connection(s:Session,state:PeerConnection.PeerConnectionState){
+    private fun connection(s:Session,state:String){
         if(active!==s)return
         when(state){
-            PeerConnection.PeerConnectionState.CONNECTED->{
+            "connected"->{
                 s.timer?.cancel();s.connected=true;s.status="Connected"
                 if(s.started==0L)s.started=SystemClock.elapsedRealtime()
             }
-            PeerConnection.PeerConnectionState.DISCONNECTED->{
+            "disconnected"->{
                 s.connected=false;s.status="Reconnecting…";s.timer?.cancel()
                 s.timer=scope.launch{delay(12000);if(!s.connected)finish(s,"Voice connection lost.")}
             }
-            PeerConnection.PeerConnectionState.FAILED,PeerConnection.PeerConnectionState.CLOSED->
-                finish(s,"Voice connection ended. Try another network if needed.")
+            "failed","closed"->
+                finish(s,if(s.started==0L)"Audio unavailable. Check your microphone permission, Android System WebView and connection." else "Voice connection ended.")
             else->Unit
         }
     }
@@ -156,10 +160,12 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope){
     fun finish(s:Session,message:String="",notify:Boolean=true){
         if(active!==s)return
         revision++;active=null;feedback=message
-        s.timer?.cancel();s.job?.cancel()
+        s.timer?.cancel();s.job?.cancel();CallAlerts.clear(app)
         runCatching{s.rtc?.dispose()};runCatching{s.route?.close()}
         if(s.service)runCatching{VoiceService.finish(app)}
-        if(notify&&s.id.isNotBlank())scope.launch{runCatching{s.link.request("end",obj("id" to s.id))}}
+        if(notify&&s.id.isNotBlank())scope.launch(NonCancellable){
+            repeat(2){if(runCatching{s.link.request("end",obj("id" to s.id))}.isSuccess)return@launch;delay(500)}
+        }
     }
     fun shutdown(){active?.let{finish(it)};feedback="";revision++}
 }

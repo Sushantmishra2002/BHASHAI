@@ -285,6 +285,7 @@ class Model(val app:Application):AndroidViewModel(app) {
         tasks=emptyList();planTitle="";planId=fresh();tts?.stop();page="main"
     }
     suspend fun forget()=withContext(NonCancellable){
+        CallAlerts.disable(app)
         sourceFor.clear();friendLanguage="";messageTranslator.clear();calls.shutdown()
         id="";link=null;online=false;handle="";verifiedEmail="";peer=null;friendsTab="inbox";privateMode=false;photo=null;items=emptyList();profile=obj();prefs=obj()
         net.clear();chooseNetwork("ask");languageEngine.clear();openFiles=false;dictate=false;detected="";attachmentName="";autoAnswer=true;resetContent();caps=obj();answer="en";target="hi";source="auto";voiceFrom="auto";textFrom="auto";consent=null;avatar=""

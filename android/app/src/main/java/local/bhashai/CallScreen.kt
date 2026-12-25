@@ -40,7 +40,10 @@ import java.util.Locale
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val session=link?:return
     LaunchedEffect(session,lifecycle){
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){calls.listen(session)}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){
+            if(CallAlerts.enabled(app,id))CallAlerts.enable(app,id)
+            calls.listen(session)
+        }
     }
     val s=calls.active
     if(s==null){
@@ -53,7 +56,13 @@ import java.util.Locale
             if(ok&&session===link)calls.answer(s)
             else calls.finish(s,"Microphone permission is needed to answer.")
         }
-        if(s.waiting)DisposableEffect(s){
+        var foreground by remember{mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))}
+        DisposableEffect(lifecycle){
+            val observer=LifecycleEventObserver{_,_->foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)}
+            lifecycle.addObserver(observer)
+            onDispose{lifecycle.removeObserver(observer)}
+        }
+        if(s.waiting&&foreground)DisposableEffect(s){
             val ring=runCatching{
                 if(app.getSystemService(AudioManager::class.java).ringerMode!=AudioManager.RINGER_MODE_NORMAL||recording)null
                 else RingtoneManager.getRingtone(app,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))?.apply{
@@ -67,6 +76,12 @@ import java.util.Locale
             Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.surface){
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
+                    s.rtc?.view?.let{web->
+                        key(web){androidx.compose.ui.viewinterop.AndroidView(factory={
+                            (web.parent as? android.view.ViewGroup)?.removeView(web)
+                            web
+                        },modifier=Modifier.size(1.dp))}
+                    }
                     Note("BHSHAI   •   Voice call")
                     Box(Modifier.size(86.dp).background(actionBrush,CircleShape),contentAlignment=Alignment.Center){
                         Text(s.name.take(1).uppercase(),color=Color.White,fontWeight=FontWeight.Bold,fontSize=33.sp)

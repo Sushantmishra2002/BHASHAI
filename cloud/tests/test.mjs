@@ -6,6 +6,7 @@ const db=new PGlite()
 await db.exec("BEGIN;"+await readFile(new URL("../supabase/migrations/20261224161255_bhshai_accounts_and_friends.sql",import.meta.url),"utf8")+"COMMIT;")
 await db.exec(await readFile(new URL("../supabase/migrations/20261225132428_mutual_voice_calls.sql",import.meta.url),"utf8"))
 await db.exec(await readFile(new URL("../supabase/migrations/20261225182630_friend_notifications.sql",import.meta.url),"utf8"))
+await db.exec(await readFile(new URL("../supabase/migrations/20261225190000_call_alerts.sql",import.meta.url),"utf8"))
 const alerts=()=>api("notifications")
 const unread=async()=>(await api("notifications?count=1")).unread
 const env={testing:true,DB:{
@@ -126,7 +127,41 @@ const voice=(action,body,status=200)=>api("calls/"+action,body,"POST",status)
 const incoming=()=>api("calls/incoming")
 await voice("start",{peer:a.id},403)
 await action("follow",a.id)
+env.publicKey="public-test"
+const listenerB=await api("calls/listen")
+assert.ok(/^ring-[0-9a-f]{64}$/.test(listenerB.topic))
+token=a.token
+assert.notEqual((await api("calls/listen")).topic,listenerB.topic)
+const vapid=(await api("push/key")).key
+assert.equal(vapid.length,87)
+assert.equal((await api("push/key")).enabled,false)
+for(const endpoint of ["http://web.push.apple.com/invalid","https://fcm.googleapis.com.evil.example/fcm/send/some-random-token","https://local.invalid/path","https://web.push.apple.com:8443/a-notification-token"]){
+ await api("push/device",{endpoint},"POST",400)
+}
+const endpoint="https://web.push.apple.com/test-incoming-call-device"
+await api("push/device",{endpoint})
+assert.equal((await api("push/key")).enabled,true)
+const normalFetch=globalThis.fetch
+let sent=0
+globalThis.fetch=async(url,options)=>{
+ assert.equal(url,endpoint)
+ assert.equal(options.redirect,"error")
+ assert.equal(options.body.length,0)
+ const authorization=options.headers.Authorization
+ assert.ok(authorization.endsWith("k="+vapid))
+ const [head,payload,sig]=authorization.slice(8).split(",")[0].split(".")
+ const key=await crypto.subtle.importKey("raw",Buffer.from(vapid,"base64url"),{name:"ECDSA",namedCurve:"P-256"},false,["verify"])
+ assert.ok(await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,Buffer.from(sig,"base64url"),new TextEncoder().encode(head+"."+payload)))
+ assert.equal(JSON.parse(Buffer.from(payload,"base64url")).aud,"https://web.push.apple.com")
+ sent++
+ return new Response(null,{status:410})
+}
+token=b.token
 const ring=await voice("start",{peer:a.id})
+assert.equal(sent,1)
+globalThis.fetch=normalFetch
+assert.equal((await db.query("select * from bhshai.push_devices")).rows.length,0)
+console.log("Per-session call topics, push registration, gateway restrictions, signed empty wakeup and expired endpoint removal passed.")
 assert.equal(ring.state,"ringing")
 const {id}=ring
 await voice("accept",{id},409)

@@ -1,89 +1,89 @@
 package local.bhashai
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Application
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
-import org.webrtc.*
+import android.content.pm.PackageManager
+import android.os.*
+import android.webkit.*
+import androidx.compose.runtime.*
+import kotlinx.coroutines.*
+import org.json.JSONObject
 
-/** A single, audio-only Unified Plan connection. Signaling carries complete SDP including ICE. */
-class AudioPeer(private val app:Application,private val changed:(PeerConnection.PeerConnectionState)->Unit) {
-    companion object {
-        @Volatile private var initialized=false
-        @Synchronized private fun initialize(app:Application){
-            if(initialized)return
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(app)
-                .setEnableInternalTracer(false).createInitializationOptions())
-            initialized=true
+/** System WebView handles WebRTC in its renderer. No remote document or script is loaded. */
+class AudioPeer(private val app:Application,private val changed:(String)->Unit) {
+    private val main=Handler(Looper.getMainLooper())
+    private val ready=CompletableDeferred<Unit>()
+    private val local=CompletableDeferred<String>()
+    private val remote=CompletableDeferred<Unit>()
+    var view by mutableStateOf<WebView?>(null)
+        private set
+    private var started=false
+    private val origin="https://appassets.androidplatform.net"
+    inner class Bridge {
+        @JavascriptInterface fun event(kind:String,value:String){
+            main.post {
+                if(view!=null)when(kind){
+                    "ready"->ready.complete(Unit)
+                    "local"->local.complete(value)
+                    "remote"->remote.complete(Unit)
+                    "connected","disconnected","failed","closed"->changed(kind)
+                }
+            }
         }
     }
-    private var factory:PeerConnectionFactory?=null
-    private var peer:PeerConnection?=null
-    private var source:AudioSource?=null
-    private var track:AudioTrack?=null
-    private val gathered=CompletableDeferred<Unit>()
-    private val listener=object:PeerConnection.Observer{
-        override fun onConnectionChange(state:PeerConnection.PeerConnectionState){changed(state)}
-        override fun onIceGatheringChange(state:PeerConnection.IceGatheringState){
-            if(state==PeerConnection.IceGatheringState.COMPLETE)gathered.complete(Unit)
+    @SuppressLint("SetJavaScriptEnabled")
+    suspend fun open(){
+        val w=WebView(app)
+        w.settings.apply{
+            allowFileAccess=false;allowContentAccess=false
+            javaScriptEnabled=true;mediaPlaybackRequiresUserGesture=false
+            blockNetworkLoads=true
         }
-        override fun onSignalingChange(state:PeerConnection.SignalingState){}
-        override fun onIceConnectionChange(state:PeerConnection.IceConnectionState){}
-        override fun onIceConnectionReceivingChange(receiving:Boolean){}
-        override fun onIceCandidate(candidate:IceCandidate){}
-        override fun onIceCandidatesRemoved(candidates:Array<out IceCandidate>){}
-        override fun onAddStream(stream:MediaStream){}
-        override fun onRemoveStream(stream:MediaStream){}
-        override fun onDataChannel(data:DataChannel){}
-        override fun onRenegotiationNeeded(){}
-    }
-    fun open(){
-        initialize(app)
-        val f=PeerConnectionFactory.builder().createPeerConnectionFactory()
-        factory=f
-        val servers=listOf("stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478")
-            .map{PeerConnection.IceServer.builder(it).createIceServer()}
-        val config=PeerConnection.RTCConfiguration(servers).apply{
-            sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN
+        w.webViewClient=object:WebViewClient(){
+            override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=true
+            override fun onRenderProcessGone(v:WebView,d:RenderProcessGoneDetail):Boolean{
+                if(view===v){view=null;changed("failed");main.post{runCatching{destroy(v)}}}
+                return true
+            }
         }
-        val pc=checkNotNull(f.createPeerConnection(config,listener))
-        peer=pc
-        val audio=f.createAudioSource(MediaConstraints())
-        source=audio
-        val mic=f.createAudioTrack("bhshai-voice",audio)
-        track=mic
-        pc.addTrack(mic,listOf("voice"))
+        w.webChromeClient=object:WebChromeClient(){
+            override fun onPermissionRequest(r:PermissionRequest){
+                val mic=PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                if(view===w&&r.origin.toString().trimEnd('/')==origin&&r.resources.toList()==listOf(mic)
+                    &&app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+                    r.grant(arrayOf(mic)) else r.deny()
+            }
+        }
+        w.addJavascriptInterface(Bridge(),"Voice")
+        val html=app.assets.open("voice.html").bufferedReader().use{it.readText()}
+        w.addOnAttachStateChangeListener(object:android.view.View.OnAttachStateChangeListener{
+            override fun onViewAttachedToWindow(v:android.view.View){
+                if(!started&&view===w){started=true;w.loadDataWithBaseURL(origin+"/voice/",html,"text/html","UTF-8",null)}
+            }
+            override fun onViewDetachedFromWindow(v:android.view.View){}
+        })
+        view=w
+        withTimeout(12000){ready.await()}
     }
-    private class Description:SdpObserver{
-        val done=CompletableDeferred<SessionDescription?>()
-        override fun onCreateSuccess(s:SessionDescription){done.complete(s)}
-        override fun onSetSuccess(){done.complete(null)}
-        override fun onCreateFailure(error:String){done.completeExceptionally(IllegalStateException("Cannot start audio"))}
-        override fun onSetFailure(error:String){done.completeExceptionally(IllegalStateException("Cannot connect audio"))}
-    }
-    private suspend fun describe(block:(SdpObserver)->Unit)=withTimeout(7000){
-        val result=Description();block(result);result.done.await()
-    }
-    suspend fun local(offer:Boolean):String {
-        val pc=checkNotNull(peer)
-        val desc=checkNotNull(describe{if(offer)pc.createOffer(it,MediaConstraints()) else pc.createAnswer(it,MediaConstraints())})
-        describe{pc.setLocalDescription(it,desc)}
-        // Use a finite wait so unreachable STUN servers don't stall LAN calls.
-        withTimeoutOrNull(4800){gathered.await()}
-        check(peer===pc)
-        val s=pc.localDescription.description
-        check(s.contains("a=candidate:"))
-        return s
+    suspend fun local(offer:Boolean):String{
+        checkNotNull(view).evaluateJavascript("describe($offer)",null)
+        return withTimeout(12000){local.await()}.also{check(it.contains("a=candidate:"))}
     }
     suspend fun remote(text:String,offer:Boolean){
-        val type=if(offer)SessionDescription.Type.OFFER else SessionDescription.Type.ANSWER
-        describe{checkNotNull(peer).setRemoteDescription(it,SessionDescription(type,text))}
+        checkNotNull(view).evaluateJavascript("receive("+JSONObject.quote(text)+",$offer)",null)
+        withTimeout(7000){remote.await()}
     }
-    fun mute(value:Boolean){track?.setEnabled(!value)}
+    fun mute(value:Boolean){view?.evaluateJavascript("mute($value)",null)}
+    private fun destroy(w:WebView){
+        (w.parent as? android.view.ViewGroup)?.removeView(w)
+        w.destroy()
+    }
     fun dispose(){
-        peer?.dispose();peer=null
-        track?.dispose();track=null
-        source?.dispose();source=null
-        factory?.dispose();factory=null
+        val w=view?:return
+        view=null
+        w.removeJavascriptInterface("Voice")
+        runCatching{w.evaluateJavascript("if(typeof closeAudio==='function')closeAudio()",null)}
+        main.postDelayed({runCatching{destroy(w)}},150)
     }
 }

@@ -1,8 +1,8 @@
-# BHSHAI Connect for Android and iPhone · 3.4.0
+# BHSHAI Connect for Android and iPhone · 3.4.1
 
 BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. Each app connects to Supabase for verified accounts, history, friends and live search.
 
-[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.1) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
   <img src="cloud/checks/screens/web-login.webp" width="22%" alt="Sign in on the web">
@@ -23,7 +23,13 @@ Web access uses a saved browser session on this GitHub Pages origin. Sign out on
 
 Tap the bell on Home to view up to 100 recent messages, missed calls and new follower events. The badge counts unread events. Tap an event to open a conversation or the follower list. Opening a conversation marks its existing message alerts read. Mark all as read acknowledges only events through the newest one shown. Notifications sync by account and do not contain a copy of the message body.
 
-An unanswered call becomes missed when the caller hangs up or the 45-second invitation expires and the next call or notification check runs. Answering or explicitly declining a call prevents a missed-call alert. The inbox works when you return after being offline. This version has no push notifications or lock-screen alerts while closed.
+An unanswered call becomes missed when the caller hangs up or the 45-second invitation expires and the next call or notification check runs. Answering or explicitly declining a call prevents a missed-call alert. The inbox works when you return after being offline. Background alerts are optional for incoming calls. Messages, missed calls and new followers still appear in the in-app inbox.
+
+### Enable incoming calls while closed
+
+- **Android** — Open Home → bell → Incoming call alerts and allow notifications. A persistent call availability notification shows that the listener is running. The app can be swiped away. Tap an incoming notification to open the app, then Answer. Use the same switch or the status notification to turn alerts off. The listener uses battery and mobile data. Force stop, a reboot, restricted background activity, Doze or a lost connection can interrupt it. Reopen the app to restart the listener. Check Android notification settings for the Incoming voice calls channel if silent.
+- **iPhone** — Open the installed Home Screen app on a device with Web Push support. Tap Home → bell → Enable incoming call alerts and allow notifications. Tap a notification to open the app and check the current call. An alert can remain after the caller hangs up. Safari tabs alone may lack Web Push.
+- **Privacy** — The Android service uses a per-session Supabase Realtime topic and receives an empty wake event. The signed-in API checks for a live invitation before showing the caller. The web app stores a browser push endpoint per session in the private database and sends an empty, short-lived Web Push request. Signing keys are generated on the server. Signing out revokes the subscription record with the session. A call alert never starts the microphone.
 
 ## Repository guide
 
@@ -41,7 +47,7 @@ For a web deployment, publish only the contents of `web/` at a secure origin. Se
 
 ## Install and sign in on Android
 
-Download BHSHAI-Connect.apk completely (66,252,802 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 13. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0 and 3.3.1. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (60,421,562 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 14. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1 and 3.4.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -55,7 +61,7 @@ The app sends registration, password recovery, login, profile, saved activity, f
 
 1. Share your username privately with a friend. Tap Add friends on Home or go to Friends → Add friends and type the first two or more characters of their username. Tap Follow. Only your username is shown to other users in search.
 2. Open Profile → Followers or Following to see your lists. A person who follows you can receive your first message. They can reply once you send it. To let either person start, open Followers and tap Follow back. Tap Message beside the username.
-3. Open Friends → Messages for conversations and unread counts. While connected, open chats check for new messages about 1.4 seconds after each response. The inbox checks about every 5.5 seconds. Network latency adds to these times. There are no push notifications when the app is closed.
+3. Open Friends → Messages for conversations and unread counts. While connected, open chats check for new messages about 1.4 seconds after each response. The inbox checks about every 5.5 seconds. Network latency adds to these times. Message alerts appear in the app.
 4. You can unfollow, remove a follower or block someone. Blocking removes both follows and hides the thread. Unblocking does not restore follows. Messages are stored on the server without end-to-end encryption. Private mode only applies to study activity. Account deletion removes messages for both participants.
 
 ## Read messages in your language
@@ -72,9 +78,9 @@ The original stays in the conversation. Tap **Show original** or **Show translat
 
 ## Voice calls
 
-1. Both people should update BHSHAI Connect and follow each other. Leave the app open on both phones for incoming calls. The app checks for invitations on every signed-in screen while visible.
+1. Both people should update BHSHAI Connect and follow each other. Enable incoming call alerts on each phone if you want calls while the app is closed. The app checks for invitations on every signed-in screen while visible.
 2. Open a conversation, tap the phone icon beside the friend's name, then grant microphone access. The other person can answer or decline. An invitation expires after 45 seconds.
-3. Once connected, use Mute, Speaker or End call. An Android microphone foreground service supports ongoing calls in the background. Incoming calls cannot wake a closed app. Unfollowing, removing a follower, blocking or signing out removes the server session. The other device disconnects on its next check.
+3. Once connected, use Mute, Speaker or End call. An Android microphone foreground service supports ongoing calls in the background. The microphone opens before the app signals acceptance. Android uses the packaged voice.html page in Android System WebView. Keep WebView updated. Unfollowing, removing a follower, blocking or signing out removes the server session. The other device disconnects on its next check.
 4. Voice uses an encrypted WebRTC audio stream. The server exchanges connection information and does not record audio. A peer may learn your network address. The app uses Google and Cloudflare STUN servers. Some mobile networks, VPNs and firewalls require a TURN relay. No relay or billing account is configured. If the connection fails, try another network. Voice conversations are not translated.
 
 ### Check an update on two phones
@@ -93,7 +99,7 @@ TAVILY_API_KEY is stored in the same Supabase Secrets panel. The app calls POST 
 
 ## Backend source and tests
 
-The cloud directory contains the deployed PostgreSQL migrations, both Edge Functions, and tests. All three migrations have already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
+The cloud directory contains the deployed PostgreSQL migrations, both Edge Functions, and tests. All four migrations have already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
 
 From cloud, install the development dependency with `npm ci` and run `npm test`. The tests use an isolated PostgreSQL environment and simulated email. Run node tests/health.mjs vnbewutmzvillddbehyf to check the hosted deployment without sending an email. The checks directory includes Android test results, database test results, live checks and the APK signature and hash.
 

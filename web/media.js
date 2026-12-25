@@ -189,6 +189,7 @@ export function voiceCalls(api, toast, I) {
     b.onclick = async () => {
       if (s.incoming) {
         b.disabled = true
+        s.answering = true
         try {
           await prepare(s)
           if (active !== s) return
@@ -235,7 +236,12 @@ export function voiceCalls(api, toast, I) {
         clearTimeout(s.limit)
         s.connected = true
       }
-      if (pc.connectionState === "disconnected") s.label.textContent = "Reconnecting…"
+      if (pc.connectionState === "disconnected") {
+        s.connected = false
+        s.label.textContent = "Reconnecting…"
+        clearTimeout(s.limit)
+        s.limit = setTimeout(() => { if (active === s && !s.connected) end(true, "Connection lost.") }, 15000)
+      }
       if (pc.connectionState === "failed") end(true, "Call failed. Try another network.")
     }
   }
@@ -307,7 +313,9 @@ export function voiceCalls(api, toast, I) {
       return
     checking = true
     try {
+      const before = active
       const r = await api("calls/incoming")
+      if (!running || before !== active || active?.answering) return
       if (active?.incoming && active.id !== r.id) end(false, "Call ended")
       if (running && !active && r.state === "ringing") {
         const s = (active = { ...r, incoming: true })
@@ -324,6 +332,7 @@ export function voiceCalls(api, toast, I) {
   }
   window.addEventListener("pagehide", () => end())
   document.addEventListener("visibilitychange", check)
+  navigator.serviceWorker?.addEventListener("message", e => {if(e.data === "call")check()})
   return {
     dial,
     busy: () => !!active,

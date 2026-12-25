@@ -1,5 +1,6 @@
 package local.bhashai
 
+import kotlinx.coroutines.*
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -10,6 +11,61 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[35])
 class SocialTest {
+    @Test fun backgroundRingAndCancellation(){
+        val c=org.robolectric.Robolectric.buildService(CallAlerts::class.java).create()
+        val service=c.get()
+        val manager=service.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("ring","Incoming",4))
+        val r=obj("state" to "ringing","id" to "sample","username" to "demo","remaining" to 21000)
+        try{
+            CallAlerts.visible=true
+            service.update(r)
+            assertFalse(manager.activeNotifications.any{it.id==41})
+            CallAlerts.visible=false
+            service.update(r)
+            val ring=manager.activeNotifications.single{it.id==41}.notification
+            assertEquals(android.app.Notification.CATEGORY_CALL,ring.category)
+            assertEquals(21000L,ring.timeoutAfter)
+            assertNotNull(ring.contentIntent)
+            service.update(r)
+            assertEquals(1,manager.activeNotifications.count{it.id==41})
+            service.update(obj("state" to "idle"))
+            assertFalse(manager.activeNotifications.any{it.id==41})
+        }finally{CallAlerts.visible=false;c.destroy()}
+    }
+    @Test fun failedMicrophoneDoesNotAcceptCall(){
+        val app=org.robolectric.RuntimeEnvironment.getApplication()
+        val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+        val requests=java.util.concurrent.CopyOnWriteArrayList<String>()
+        val link=object:Link(){
+            override fun bytes(path:String,method:String,json:JSONObject?):ByteArray{
+                requests.add(path)
+                return obj("state" to "ringing","username" to "demo","id" to "incoming").toString().toByteArray()
+            }
+        }
+        val calls=VoiceCalls(app,scope)
+        fun waitUntil(ok:()->Boolean){
+            repeat(200){
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                if(ok())return
+                Thread.sleep(10)
+            }
+            fail("Event not received. Requests: "+requests)
+        }
+        try{
+            scope.launch{calls.listen(link)}
+            waitUntil{calls.active!=null}
+            val session=checkNotNull(calls.active)
+            calls.answer(session)
+            waitUntil{session.rtc?.view!=null}
+            assertFalse("calls/accept" in requests)
+            session.rtc!!.Bridge().event("failed","")
+            waitUntil{"calls/end" in requests}
+            assertNull(calls.active)
+            assertFalse("calls/accept" in requests)
+            assertTrue(calls.feedback.isNotBlank())
+        }finally{calls.shutdown();scope.cancel()}
+    }
     @Test fun authenticatedSessionsOnly(){
         val account=obj("id" to fresh(),"username" to "study.room","email" to "reader@example.test","token" to "7".repeat(64))
         assertTrue(validSession(account))
@@ -32,6 +88,17 @@ class SocialTest {
         assertEquals("Missed voice call",notificationText("missed"))
         assertEquals("Started following you",notificationText("follow"))
         assertEquals("Sent you a message",notificationText("message"))
+    }
+    @Test fun callWakeSignal(){
+        assertTrue(callTopic("ring-"+"a".repeat(64)))
+        assertFalse(callTopic("ring-username"))
+        assertFalse(callTopic("ring-"+"A".repeat(64)))
+    }
+    @Test fun incomingAlertsExpire(){
+        val r=obj("state" to "ringing","id" to "i","remaining" to 49000)
+        assertEquals(45000L,ringTime(r))
+        assertEquals(0L,ringTime(r.put("remaining",-5)))
+        assertEquals(0L,ringTime(r.put("remaining",10000).put("state","ended")))
     }
     @Test fun callingPermissions(){
         for(inbound in 0..1)for(outbound in 0..1)

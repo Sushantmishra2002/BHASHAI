@@ -70,6 +70,7 @@ fun notificationText(kind:String)=when(kind){
         Column(Modifier.weight(1f)){Title("Notifications");Note("Messages, missed calls and new followers")}
         IconButton({refresh++}){Icon(Icons.Default.Refresh,"Refresh")}
     }
+    CallAlertSetting()
     if(error.isNotEmpty())Note(error)
     if(items.isEmpty()&&error.isEmpty())Note(if(loaded)"You’re all caught up." else "Loading…")
     if(items.any{!it.optBoolean("read")}){

@@ -37,7 +37,8 @@ class MainActivity:ComponentActivity(){
         super.onCreate(savedInstanceState);enableEdgeToEdge()
         setContent{model.Root()}
     }
-    override fun onStop(){model.pause();super.onStop()}
+    override fun onStart(){super.onStart();CallAlerts.visible=true;CallAlerts.clear(this)}
+    override fun onStop(){CallAlerts.visible=false;model.pause();super.onStop()}
 }
 val indigo=Color(0xFF075B20)
 val teal=Color(0xFF008A32)

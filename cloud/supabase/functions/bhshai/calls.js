@@ -6,8 +6,8 @@ export function audioDescription(s){
   const media=s.split(/\r?\n/).filter(line=>line.startsWith("m="))
   return media.length===1&&media[0].startsWith("m=audio ")&&s.includes("a=fingerprint:sha-256 ")&&s.includes("a=ice-ufrag:")
 }
-export async function calls({path,m,b,owner,authHash,now,check,one,run,throttle,json}){
-  const ring=45000, lease=42000
+export async function calls({path,m,b,owner,authHash,now,check,one,run,throttle,json,notify}){
+  const ring=45000, lease=25000
   const unavailable=()=>json({state:"ended"})
   const incoming=path==="calls/incoming"
   check(incoming?m==="GET":m==="POST","Unsupported call operation.",405)
@@ -36,6 +36,7 @@ export async function calls({path,m,b,owner,authHash,now,check,one,run,throttle,
       if(e.code==="23503")check(false,"Call unavailable.",403)
       throw e
     }
+    await notify?.(b.peer,cid)
     return json({id:cid,state:"ringing",remaining:ring})
   }
   check(typeof b.id==="string"&&uuid.test(b.id))

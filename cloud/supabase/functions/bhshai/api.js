@@ -1,3 +1,4 @@
+import {subscription,wake} from "./push.js"
 import {notifications} from "./notifications.js"
 import {browserRequest,webTools} from "./browser.js"
 import {calls} from "./calls.js"
@@ -41,7 +42,7 @@ function shape(k,d){
 async function route(req,env){
  const url=new URL(req.url), q=url.searchParams,m=req.method, now=Date.now()
  const requestPath=url.pathname.replace(/^\/(?:functions\/v1\/)?bhshai(?=\/|$)/,"")
- if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.4.0"})
+ if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.4.1"})
  check(requestPath.startsWith("/v1/"),"Not found",404)
  const path=requestPath.slice(4)
  const sql=(text,...values)=>({text,values})
@@ -169,7 +170,19 @@ async function route(req,env){
 
  if(path.startsWith("browser/")&&m==="POST")return webTools({path,b,throttle,owner,check,json})
  if(path==="notifications"||path==="notifications/read")return notifications({path,m,b,owner,q,now,check,rows,one,run,json})
- if(path.startsWith("calls/"))return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json})
+ if(path==="calls/listen"&&m==="GET"){
+   check(!!env.publicKey,"Call alerts unavailable.",503)
+   return json({topic:"ring-"+await digest("call-v1|"+authHash),key:env.publicKey})
+ }
+ if(path.startsWith("push/"))return subscription({m,path,authHash,b,check,one,run,json})
+ if(path.startsWith("calls/")){
+   const notify=(peer,id)=>{
+     const task=wake(peer,id,rows,one,run).catch(()=>{})
+     if(globalThis.EdgeRuntime?.waitUntil)globalThis.EdgeRuntime.waitUntil(task)
+     else return task
+   }
+   return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json,notify})
+ }
  if(path==="web-search"&&m==="POST"){
    check(typeof b.query==="string"&&b.query.trim().length>=2&&b.query.length<=400,"Enter a short search question.")
    await throttle("search",10)

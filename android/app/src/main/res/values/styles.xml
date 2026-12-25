@@ -1,7 +1,0 @@
-<resources>
-<style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
-    <item name="android:fontFamily">sans</item>
-    <item name="android:windowBackground">#075B20</item>
-    <item name="android:colorAccent">#008A32</item>
-</style>
-<color name="forest">#075B20</color></resources>

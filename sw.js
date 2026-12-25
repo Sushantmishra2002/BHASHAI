@@ -1,5 +1,5 @@
 // Cache only the public app shell. Never cache account or provider requests.
-const name = "bhshai-shell-1"
+const name = "bhshai-shell-2"
 const shell = [
   "./",
   "index.html",
@@ -49,4 +49,25 @@ self.addEventListener("fetch", (e) => {
       }
     })(),
   )
+})
+
+// A push is only a hint. The signed-in client rechecks the invitation before showing Answer.
+const windowsInScope = async () => (await self.clients.matchAll({type:"window",includeUncontrolled:true}))
+  .filter(w => w.url.startsWith(self.registration.scope))
+self.addEventListener("push", e => e.waitUntil((async () => {
+  await self.registration.showNotification("Incoming BHSHAI call", {
+    body: "Tap to check the call and answer if it’s still ringing.",
+    icon: "icon-192.png", tag: "bhshai-call", renotify: true,
+  })
+  for (const w of await windowsInScope()) w.postMessage("call")
+})()))
+self.addEventListener("notificationclick", e => {
+  if (e.notification.tag !== "bhshai-call") return
+  e.notification.close()
+  e.waitUntil((async () => {
+    const [w] = await windowsInScope()
+    if (!w) return self.clients.openWindow(self.registration.scope)
+    await w.focus()
+    w.postMessage("call")
+  })())
 })

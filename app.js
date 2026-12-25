@@ -67,7 +67,7 @@ actions.close = () => sheet.close()
 actions.install = () =>
   pop(
     "Install BHSHAI",
-    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.0">Android APK ${I("download")}</a>`,
+    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.1">Android APK ${I("download")}</a>`,
   )
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]")
@@ -109,7 +109,7 @@ async function api(path, body, method = body ? "POST" : "GET", publicRoute = fal
   if (!publicRoute) headers.Authorization = "Bearer " + auth
   if (body) headers["Content-Type"] = "application/json"
   const ctrl = new AbortController(),
-    timer = setTimeout(() => ctrl.abort(), path === "browser/ask" ? 100000 : 53000)
+    timer = setTimeout(() => ctrl.abort(), path === "browser/ask" ? 100000 : path.startsWith("calls/") ? 12000 : 53000)
   try {
     const r = await fetch(base + path, {
       method,
@@ -930,13 +930,53 @@ window.addEventListener("storage", (e) => {
 })
 resume()
 
+async function setupAlerts(stamp) {
+  const btn = $("#ringAlerts")
+  if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) {
+    btn.textContent = "On iPhone, open the Home Screen app to enable call alerts"
+    btn.disabled = true
+    return
+  }
+  try {
+    const [registration, info] = await Promise.all([navigator.serviceWorker.ready, api("push/key")])
+    const current = await registration.pushManager.getSubscription()
+    if (stamp !== epoch) return
+    let enabled = info.enabled && current && Notification.permission === "granted"
+    const update = () => {
+      btn.textContent = enabled ? "Turn off incoming call alerts" : "Enable incoming call alerts"
+      btn.disabled = false
+    }
+    update()
+    btn.onclick = async () => {
+      btn.disabled = true
+      try {
+        if (enabled) {
+          await api("push/device", { disable: true })
+          enabled = false
+          const sub = await registration.pushManager.getSubscription()
+          if (sub) await sub.unsubscribe()
+        } else {
+          if (await Notification.requestPermission() !== "granted") throw Error("Allow notifications in your device settings.")
+          const key = Uint8Array.from(atob(info.key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0))
+          const sub = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key})
+          if (stamp !== epoch) return
+          await api("push/device", { endpoint: sub.endpoint })
+          enabled = true
+        }
+        toast(enabled ? "Incoming call alerts enabled" : "Incoming call alerts off")
+      } catch (e) { toast(e.message) }
+      finally { update() }
+    }
+  } catch { btn.textContent = "Alerts unavailable. Refresh to retry." }
+}
 actions.alerts = () => {
   const stamp = shell(
     "notifications",
     "Notifications",
-    `<div class="stack"><div class="between"><small id="count">Checking…</small>${B("allRead", "Mark all as read", "check")}</div><div id="alerts" class="list"></div><small>Showing the latest 100 notifications.</small></div>`,
+    `<div class="stack"><button class="box" id="ringAlerts" disabled>Checking call alerts…</button><div class="between"><small id="count">Checking…</small>${B("allRead", "Mark all as read", "check")}</div><div id="alerts" class="list"></div><small>Showing the latest 100 notifications.</small></div>`,
     icon("go", "house", "Home", "home") + icon("alerts", "refresh-cw", "Refresh"),
   )
+  setupAlerts(stamp)
   let items = [],
     timer
   async function refresh() {

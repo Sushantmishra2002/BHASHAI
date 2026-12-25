@@ -213,6 +213,35 @@ class Online {
         if(remember&&text.length<5000)synchronized(cache){cache[key]=result}
         result
     }
+    internal suspend fun indicMessage(text:String,from:String,to:String):String=withContext(Dispatchers.IO){
+        val src=mintCode(from)
+        val dst=mintCode(to)
+        val model=when(src){
+            "en"->"indictrans2-en-indic"
+            "ks"->"nllb200-600M"
+            else->"indictrans2-indic-en"
+        }
+        val key="mint:$src:$dst:$text"
+        synchronized(cache){cache[key]}?.let{return@withContext it.text}
+        val result=apiChunks(text,600).map { chunk ->
+            if(chunk.isBlank())chunk else {
+                val body=obj("format" to "text","source_language" to src,"target_language" to dst,
+                    "model" to model,"stash" to false,"content" to chunk.trim())
+                val request=Request.Builder().url("https://translate.wmcloud.org/api/translate")
+                    .header("User-Agent","BHSHAI/3.3.1 (https://github.com/Sushantmishra2002/BHASHAI)")
+                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()
+                val output=read(request){response->
+                    val row=JSONObject(response.string())
+                    require(row.str("sourcelanguage")==src&&row.str("targetlanguage")==dst)
+                    row.getString("translation").trim().also{require(it.isNotBlank())}
+                }
+                chunk.takeWhile{it.isWhitespace()}+output+chunk.takeLastWhile{it.isWhitespace()}
+            }
+        }
+        val joined=result.joinToString("")
+        synchronized(cache){cache[key]=Translation(joined,from)}
+        joined
+    }
     internal suspend fun lookup(url:HttpUrl):String=read(Request.Builder().header("User-Agent","BHSHAI/3.3 (Android; multilingual student app)").url(url).build()){
         if(it.source().request(1500001L))throw IOException("Response too large")
         it.source().readUtf8()

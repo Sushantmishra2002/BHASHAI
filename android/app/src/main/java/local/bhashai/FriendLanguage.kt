@@ -28,8 +28,10 @@ open class MessageTranslator {
     private val gate=Semaphore(3)
     private val online=Online()
     fun clear()=online.clear()
-    open suspend fun read(text:String,target:String)=gate.withPermit {
-        withTimeout(13500){online.translate(text,"auto",target,true).text}
+    open suspend fun read(text:String,target:String,source:String)=gate.withPermit {
+        withTimeout(if(usesMinT(source)||usesMinT(target))32000L else 13500L){
+            translateMessage(text,source,target,{body,from,to->online.translate(body,from,to,true).text},online::indicMessage)
+        }
     }
 }
 
@@ -47,25 +49,41 @@ open class MessageTranslator {
         }
     }
     if(open)Dialog({open=false}){
-        var search by remember{mutableStateOf("")}
+        val sender=peer?.str("id").orEmpty()
+        val source=incomingSource(sender)
+        var editingSource by remember(sender){mutableStateOf(false)}
+        var search by remember(editingSource){mutableStateOf("")}
+        val chosen=if(editingSource)source else friendLanguage
+        val matches=languages.filter{it.name.contains(search.trim(),true)||it.native.contains(search.trim(),true)||it.tag.equals(search.trim(),true)}
         fun select(tag:String){
-            friendLanguage=tag
-            app.getSharedPreferences("friend.language",0).edit().putString(id,tag).apply()
+            if(editingSource)setIncomingSource(sender,tag.ifEmpty{"auto"}) else setReadingLanguage(tag)
             messageTranslator.clear()
             open=false
         }
         Panel{
-            Title("Message language")
-            Note("Applies to incoming messages and inbox previews on this phone. You can always view the original.")
-            if(live)Note("Choosing a language sends incoming text to Google Translate. Your own messages stay as written.")
-            else Note("Online tools are off. Enable them in Profile to translate messages.")
-            if(live)Field("Find language",search){search=it}
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max=340.dp)){
-                item{TextButton({select("")}){Text(if(!enabled)"✓  Original messages" else "Original messages")}}
-                if(live)items(languages.filter{it.name.contains(search,true)||it.native.contains(search,true)},key={it.tag}){l->
+            Title(if(editingSource)"Friend writes in" else "Read messages in")
+            if(live){
+                if(sender.isNotEmpty()&&enabled)TextButton({editingSource=!editingSource}){
+                    val label=languages.firstOrNull{it.tag==source}?.name?:"Auto-detect"
+                    Text(if(editingSource)"← Back to reading language" else "Friend writes in · $label  ▾")
+                }
+                Field("Find language",search){search=it}
+            }
+            LazyColumn(Modifier.fillMaxWidth().weight(1f,fill=false)){
+                item {
+                    if(live){
+                        Note(if(editingSource)"Only for this chat. Use this if auto-detect gets it wrong."
+                            else "All incoming chats and previews on this phone. Your own messages stay as written.")
+                        Note("Translation sends text to Google Translate. Selecting Bodo or Kashmiri also uses Wikimedia MinT.")
+                    }else Note("Enable online tools in Profile to translate messages.")
+                    val label=if(editingSource)"Auto-detect" else "Original messages"
+                    TextButton({select("")}){Text(if(chosen==""||chosen=="auto")"✓  "+label else label)}
+                }
+                if(live&&matches.isEmpty())item { Note("No match. Try the English or native name.") }
+                if(live)items(matches,key={it.tag}){l->
                     Row(Modifier.fillMaxWidth().clickable{select(l.tag)}.padding(horizontal=10.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
                         Column(Modifier.weight(1f)){Text(l.native,fontWeight=FontWeight.Bold);Note(l.name)}
-                        if(l.tag==friendLanguage)Icon(Icons.Default.Check,"Selected")
+                        if(l.tag==chosen)Icon(Icons.Default.Check,"Selected")
                     }
                 }
             }
@@ -78,7 +96,8 @@ open class MessageTranslator {
     val original=row.str("body")
     val target=incomingTarget(id,row.str("sender"),friendLanguage,live,original)
     if(target==null){display(original);return}
-    key(id,row.optLong("seq"),original,target){
+    val source=incomingSource(row.str("sender"))
+    key(id,row.optLong("seq"),original,target,source){
         var translated by remember{mutableStateOf("")}
         var reveal by remember{mutableStateOf(false)}
         var failed by remember{mutableStateOf(false)}
@@ -86,7 +105,7 @@ open class MessageTranslator {
         LaunchedEffect(retry){
             failed=false
             try{
-                val text=messageTranslator.read(original,target)
+                val text=messageTranslator.read(original,target,source)
                 ensureActive()
                 translated=text
             }catch(e:TimeoutCancellationException){failed=true}

@@ -24,6 +24,10 @@ local.bhashai.LocalTest
   PASS chunksPreserveUnicode
   PASS fixedSecureOrigin
   PASS privateReasoning
+local.bhashai.MessageLanguageTest
+  PASS allPickerPairs
+  PASS respectsScriptVariants
+  PASS detectsSourceAndUsesRecipientChoice
 local.bhashai.RealtimeTest
   PASS separateIntents
   PASS localCalendar
@@ -37,4 +41,4 @@ local.bhashai.SocialTest
   PASS authenticatedSessionsOnly
 local.bhashai.TabsTest
   PASS allTabs
-32 tests passed
+35 tests passed

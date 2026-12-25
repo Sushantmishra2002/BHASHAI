@@ -1,8 +1,8 @@
-# BHSHAI Connect for Android · 3.3.0
+# BHSHAI Connect for Android · 3.3.1
 
 BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. The Android app connects to Supabase for verified accounts, history, friends and live search.
 
-[Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.3.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.3.1) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
   <img src="cloud/checks/screens/04-sign-in.png" width="22%" alt="Log in and sign up">
@@ -24,7 +24,7 @@ Use the existing hosted app for normal use. For an independent deployment, creat
 
 ## Install and sign in
 
-Download BHSHAI-Connect.apk completely (66,932,469 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 11. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (66,236,690 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 12. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0 and 3.3.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -43,9 +43,13 @@ The app sends registration, password recovery, login, profile, saved activity, f
 
 ## Read messages in your language
 
-Open Friends or any conversation and tap **Read messages in**. Choose a language or select **Original messages** to turn translation off. The setting is saved for this account on this device. It applies to incoming message bubbles and inbox previews. Your friend can choose a different language independently.
+Open Friends or any conversation and tap **Read messages in**. Search the 39 language and script choices by name or language code. Select a language or tap **Original messages** to turn translation off. The setting is saved for this account on this device. It applies to incoming message bubbles and inbox previews. Your friend can choose a different language independently.
 
-Incoming text is sent to Google Translate when you opt in. The original stays in the conversation. Tap **Show original** or **Show translation** to switch views. Your own messages stay in the language you typed. If a translation fails, the original is still readable and you can retry. Translation quality and availability vary by language. Turning off online tools pauses translation.
+With translation on, reopen **Read messages in** inside a conversation and tap **Friend writes in** to correct auto-detection for that person. Choose **Auto-detect** again if they switch languages. For messages written in Bodo or Kashmiri, set the source explicitly.
+
+Opting in sends incoming text to Google Translate. Choosing Bodo or Kashmiri as the source or destination also enables Wikimedia MinT for those translations, with English as an intermediate language. If you used one of these choices in a previous build, select it again to enable MinT. The phone converts Manipuri to Bengali script and Kashmiri and Sindhi to Devanagari locally when selected. These script conversions are approximate, especially where short vowels are omitted.
+
+The original stays in the conversation. Tap **Show original** or **Show translation** to switch views. Your own messages stay in the language you typed. If a translation fails, the original is still readable and you can retry. Translation quality and availability vary by language. Turning off online tools pauses translation.
 
 <p><img src="cloud/checks/screens/09c-translated.png" width="28%" alt="A translated Hindi message in a conversation"><img src="cloud/checks/screens/09d-original.png" width="28%" alt="The original Japanese message in the same conversation"></p>
 
@@ -58,7 +62,7 @@ Incoming text is sent to Google Translate when you opt in. The original stays in
 
 ### Check an update on two phones
 
-Try Japanese on one phone and Hindi on the other. Confirm the original message reappears when requested. Check both inboxes. Try calling before and after following back. While connected, speak in both directions, then test mute, speaker, backgrounding an active call and ending the call. Verify that a blocked user cannot reconnect.
+Choose any two languages, such as Tamil and Nepali, then exchange messages in both directions. Change the reading language in an open chat and verify the translated message updates. Confirm the original message reappears when requested. Check both inboxes. Try calling before and after following back. While connected, speak in both directions, then test mute, speaker, backgrounding an active call and ending the call. Verify that a blocked user cannot reconnect.
 
 ## Hosting and verification mail
 

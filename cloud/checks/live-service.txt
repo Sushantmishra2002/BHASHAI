@@ -48,3 +48,11 @@ Two WebRTC test clients on one host sent synthetic audio over loopback and each 
 Removing a follow ended the signaling session. No real user was called or emailed.
 Both temporary accounts were deleted. Verified no test accounts or active calls remained and RLS was enabled on both new tables.
 No physical device, cross-network NAT traversal, microphone, speaker routing or background operation was verified.
+
+BHSHAI Connect 3.3.1 · 25 December 2026
+The Friends picker has 39 language and script choices. Local route tests cover 39 × 39 combinations using simulated responses.
+Live, synthetic text probes used a train-station question with 34 distinct Google translation targets and two Wikimedia MinT targets (Bodo and Kashmiri).
+Separate live auto-detection probes included Tamil → Nepali, Nepali → Tamil, Korean → French and Arabic → Spanish.
+MinT also translated Bodo and Kashmiri back into English. Some requests timed out. Kashmiri → English succeeded with nllb200-600M.
+Manipuri in Bengali script and Kashmiri and Sindhi in Devanagari use local script conversion. Spelling and omitted vowels are approximate.
+Provider checks used HTTP requests separately from the Android tests. They do not verify accuracy for every language pair or performance on physical phones.

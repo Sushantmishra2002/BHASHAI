@@ -213,9 +213,13 @@ class TabsTest {
                     val friend=obj("id" to fresh(),"username" to "haru","follower" to 1,"following" to 1)
                     m.friendLanguage="hi"
                     m.messageTranslator=object:MessageTranslator(){
-                        override suspend fun read(text:String,target:String):String{
-                            assertEquals("hi",target);assertEquals("明日、学校で会いましょう。",text)
-                            return "चलो कल स्कूल में मिलते हैं."
+                        override suspend fun read(text:String,target:String,source:String):String{
+                            assertEquals("明日、学校で会いましょう。",text)
+                            return when(target){
+                                "hi"->"चलो कल स्कूल में मिलते हैं."
+                                "fr"->if(source=="ja")"À demain à l’école !" else "Retrouvons-nous à l’école demain."
+                                else->error("Unexpected target")
+                            }
                         }
                     }
                     m.link=object:Link(){
@@ -251,6 +255,13 @@ class TabsTest {
                     awaitContent("明日、学校で会いましょう。")
                     shot("09d-original")
                     click("Show translation")
+                    m.setReadingLanguage("fr")
+                    awaitContent("Retrouvons-nous à l’école demain.")
+                    m.setIncomingSource(friend.str("id"),"ja")
+                    assertEquals("auto",m.incomingSource(fresh()))
+                    awaitContent("À demain à l’école !")
+                    m.setReadingLanguage("")
+                    awaitContent("明日、学校で会いましょう。")
                     m.peer=null;m.link=null;render()
                 }
                 if(index==3)shot("10-history")

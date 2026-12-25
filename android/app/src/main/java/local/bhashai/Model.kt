@@ -33,6 +33,18 @@ class Model(val app:Application):AndroidViewModel(app) {
     var handle by mutableStateOf("")
     var verifiedEmail by mutableStateOf("")
     var friendLanguage by mutableStateOf("")
+    private val friendPrefs=app.getSharedPreferences("friend.language",0)
+    private val sourceFor=mutableStateMapOf<String,String>()
+    fun incomingSource(sender:String)=sourceFor[sender]?:friendPrefs.getString("source.$id.$sender",null)
+        ?.takeIf{tag->languages.any{it.tag==tag}}?:"auto"
+    fun setIncomingSource(sender:String,tag:String){
+        sourceFor[sender]=tag
+        friendPrefs.edit().putString("source.$id.$sender",tag).apply()
+    }
+    fun setReadingLanguage(tag:String){
+        friendLanguage=tag
+        friendPrefs.edit().putString(id,tag).putBoolean("mint.$id",usesMinT(tag)).apply()
+    }
     var messageTranslator=MessageTranslator()
         internal set
     val calls=VoiceCalls(app,viewModelScope)
@@ -202,7 +214,11 @@ class Model(val app:Application):AndroidViewModel(app) {
         check(validSession(info))
         id=info.str("id");handle=info.str("username");verifiedEmail=info.str("email")
         link=Link().apply{token=info.str("token")}
-        friendLanguage=app.getSharedPreferences("friend.language",0).getString(id,"").orEmpty().takeIf{tag->languages.any{it.tag==tag}}.orEmpty()
+        sourceFor.clear()
+        // Existing Google-only permission does not authorize sending text to another provider.
+        friendLanguage=friendPrefs.getString(id,"").orEmpty().takeIf{tag->
+            languages.any{it.tag==tag} && (!usesMinT(tag)||friendPrefs.getBoolean("mint.$id",false))
+        }.orEmpty()
         profile=obj("name" to handle,"role" to "Student")
         try{
         shelf.read(id)?.let{
@@ -269,7 +285,7 @@ class Model(val app:Application):AndroidViewModel(app) {
         tasks=emptyList();planTitle="";planId=fresh();tts?.stop();page="main"
     }
     suspend fun forget()=withContext(NonCancellable){
-        friendLanguage="";messageTranslator.clear();calls.shutdown()
+        sourceFor.clear();friendLanguage="";messageTranslator.clear();calls.shutdown()
         id="";link=null;online=false;handle="";verifiedEmail="";peer=null;friendsTab="inbox";privateMode=false;photo=null;items=emptyList();profile=obj();prefs=obj()
         net.clear();chooseNetwork("ask");languageEngine.clear();openFiles=false;dictate=false;detected="";attachmentName="";autoAnswer=true;resetContent();caps=obj();answer="en";target="hi";source="auto";voiceFrom="auto";textFrom="auto";consent=null;avatar=""
         stage.value="auth"

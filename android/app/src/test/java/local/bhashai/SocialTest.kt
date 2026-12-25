@@ -28,6 +28,11 @@ class SocialTest {
         assertNull(incomingTarget("one","two","hi",true,"https://example.org"))
         assertNull(incomingTarget("one","two","hi",true,"123 🙏"))
     }
+    @Test fun notificationLabels(){
+        assertEquals("Missed voice call",notificationText("missed"))
+        assertEquals("Started following you",notificationText("follow"))
+        assertEquals("Sent you a message",notificationText("message"))
+    }
     @Test fun callingPermissions(){
         for(inbound in 0..1)for(outbound in 0..1)
             assertEquals(inbound==1&&outbound==1,canCall(obj("following" to outbound,"follower" to inbound)))

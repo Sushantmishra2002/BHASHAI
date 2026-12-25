@@ -183,6 +183,41 @@ class TabsTest {
             click("Forgot password?");assertEquals("recover",m.authAction);shot("04c-reset")
             m.id=fresh();m.online=true
             m.stage.value="main";shot("05-home")
+            var readThrough=0L
+            val caller=fresh()
+            m.link=object:Link(){
+                override fun bytes(path:String,method:String,json:JSONObject?):ByteArray{
+                    val response=when(path){
+                        "notifications?count=1"->obj("unread" to 3)
+                        "notifications"->obj("items" to JSONArray().apply{
+                            listOf("missed","message","follow").forEachIndexed{i,kind->
+                                put(obj("kind" to kind,"seq" to 3-i,"peer" to caller,
+                                    "username" to "haru","sent" to 1798210800000L,"read" to (readThrough==3L)))
+                            }
+                        })
+                        "notifications/read"->{readThrough=json!!.getLong("through");obj()}
+                        else->obj("state" to "idle")
+                    }
+                    return response.toString().toByteArray()
+                }
+            }
+            fun rendered(label:String)=walk(findOwner(v)!!.rootSemanticsNode).any{node->
+                node.config.getOrNull(SemanticsProperties.Text)?.any{it.text==label}==true
+            }
+            render()
+            val bell=walk(findOwner(v)!!.rootSemanticsNode).first{node->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.any{it.startsWith("Notifications,")}==true &&
+                node.config.getOrNull(SemanticsActions.OnClick)!=null
+            }
+            assertTrue(bell.config[SemanticsActions.OnClick].action!!.invoke())
+            repeat(8){if(!rendered("Mark all as read"))render()}
+            assertTrue(rendered("Missed voice call")&&rendered("Sent you a message")&&rendered("Started following you"))
+            shot("05b-notifications")
+            click("Mark all as read")
+            repeat(8){if(rendered("Mark all as read"))render()}
+            assertEquals(3L,readThrough)
+            assertFalse(rendered("Mark all as read"))
+            m.link=null;m.page="main";render()
             click("Add friends");assertEquals("search",m.friendsTab)
             click("Messages");assertEquals("inbox",m.friendsTab)
             for(index in listOf(1,2,5,6,3,4,0,1)){

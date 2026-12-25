@@ -216,6 +216,7 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
                 }
             }else key(page){Body{when(page){
                 "history"->History(go)
+                "notifications"->Notifications(go)
                 "plan"->Plan(go)
                 "colleges"->Colleges()
                 "packs"->Packs()

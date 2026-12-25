@@ -1,3 +1,4 @@
+import {expireCalls} from "./notifications.js"
 // Only exchange WebRTC session descriptions. No microphone audio passes through this route.
 const uuid=/^[a-f0-9-]{36}$/
 export function audioDescription(s){
@@ -11,7 +12,7 @@ export async function calls({path,m,b,owner,authHash,now,check,one,run,throttle,
   const incoming=path==="calls/incoming"
   check(incoming?m==="GET":m==="POST","Unsupported call operation.",405)
   if(incoming||path==="calls/start"){
-    await run("DELETE FROM bhshai.voice_calls WHERE expires<=$1",now)
+    await expireCalls(run,now)
   }
   if(incoming){
     const r=await one("SELECT v.id,v.caller AS peer,a.username,v.expires FROM bhshai.voice_calls v JOIN bhshai.accounts a ON a.id=v.caller WHERE v.callee=$1 AND v.answering IS NULL AND v.expires>$2",owner,now)
@@ -39,7 +40,8 @@ export async function calls({path,m,b,owner,authHash,now,check,one,run,throttle,
   }
   check(typeof b.id==="string"&&uuid.test(b.id))
   if(path==="calls/end"){
-    await run("DELETE FROM bhshai.voice_calls WHERE id=$1 AND ((caller=$2 AND dialing=$3) OR (callee=$2 AND (answering IS NULL OR answering=$3)))",b.id,owner,authHash)
+    await run("WITH ended AS (DELETE FROM bhshai.voice_calls WHERE id=$1 AND ((caller=$2 AND dialing=$3) OR (callee=$2 AND (answering IS NULL OR answering=$3))) RETURNING caller,callee,answering,expires) "+
+      "INSERT INTO bhshai.notifications(owner,peer,kind,sent) SELECT callee,caller,'missed',least(expires,$4) FROM ended WHERE answering IS NULL AND (caller=$2 OR expires<=$4)",b.id,owner,authHash,now)
     return unavailable()
   }
   if(path==="calls/accept"){

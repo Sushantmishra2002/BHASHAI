@@ -1,3 +1,5 @@
+import {notifications} from "./notifications.js"
+import {browserRequest,webTools} from "./browser.js"
 import {calls} from "./calls.js"
 import {webSearch} from "./search.js"
 const json=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
@@ -39,7 +41,7 @@ function shape(k,d){
 async function route(req,env){
  const url=new URL(req.url), q=url.searchParams,m=req.method, now=Date.now()
  const requestPath=url.pathname.replace(/^\/(?:functions\/v1\/)?bhshai(?=\/|$)/,"")
- if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.3.0"})
+ if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.4.0"})
  check(requestPath.startsWith("/v1/"),"Not found",404)
  const path=requestPath.slice(4)
  const sql=(text,...values)=>({text,values})
@@ -51,7 +53,6 @@ async function route(req,env){
    await one("SELECT id FROM bhshai.accounts WHERE id='-'")
    return json({product:"BHASHAI",displayName:"BHSHAI",status:"ready",version:4,emailConfigured:!!env.DDS_API_KEY,searchConfigured:!!env.TAVILY_API_KEY})
  }
- if(req.headers.get("origin")&&req.headers.get("origin")!==url.origin)check(false,"Wrong origin",403)
  const credentials=["login","recover","register","send-code","verify-code"].includes(path)
  async function throttle(group,limit){
    const key=await digest(group+"|"+(req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",")[0].trim()||"shared"))
@@ -113,7 +114,7 @@ async function route(req,env){
      try{
        const mail=await fetch("https://email.droomdazlean.com/send",{method:"POST",redirect:"error",signal:AbortSignal.timeout(18000),headers:{"Content-Type":"application/json","X-API-Key":apiKey},body:JSON.stringify({
          to:email,subject:"Your BHSHAI verification code",from_name:"BHSHAI",
-         html:"<h2>BHSHAI</h2><p>Enter this code in the Android app to "+action+".</p><h1>"+otp+"</h1><p>It expires in 10 minutes. Never share this code. If you did not request it, ignore this email.</p>"
+         html:"<h2>BHSHAI</h2><p>Enter this code in BHSHAI to "+action+".</p><h1>"+otp+"</h1><p>It expires in 10 minutes. Never share this code. If you did not request it, ignore this email.</p>"
        })})
        if(mail.status===429)issue="The email service has reached its limit. Please try again later."
        if(mail.status===403)issue="The email provider needs to approve delivery. Please try again later."
@@ -166,6 +167,8 @@ async function route(req,env){
    return json({id:user.id,username:user.username,email:user.email,token:secret})
  }
 
+ if(path.startsWith("browser/")&&m==="POST")return webTools({path,b,throttle,owner,check,json})
+ if(path==="notifications"||path==="notifications/read")return notifications({path,m,b,owner,q,now,check,rows,one,run,json})
  if(path.startsWith("calls/"))return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json})
  if(path==="web-search"&&m==="POST"){
    check(typeof b.query==="string"&&b.query.trim().length>=2&&b.query.length<=400,"Enter a short search question.")
@@ -317,6 +320,7 @@ async function route(req,env){
 }
 
 export async function handle(req,env){
+ return browserRequest(req,async()=>{
  try{return (await route(req,env)) ?? json({detail:"Not found"},404)}
  catch(e){
    if(e.status)return json({detail:e.message},e.status)
@@ -324,4 +328,5 @@ export async function handle(req,env){
    console.error("BHSHAI request failed",e.code?.slice?.(0,5)||"internal")
    return json({detail:"Service unavailable. Try again later."},503)
  }
+ })
 }

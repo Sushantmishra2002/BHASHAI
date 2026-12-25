@@ -5,6 +5,9 @@ import {readFile} from "node:fs/promises"
 const db=new PGlite()
 await db.exec("BEGIN;"+await readFile(new URL("../supabase/migrations/20261224161255_bhshai_accounts_and_friends.sql",import.meta.url),"utf8")+"COMMIT;")
 await db.exec(await readFile(new URL("../supabase/migrations/20261225132428_mutual_voice_calls.sql",import.meta.url),"utf8"))
+await db.exec(await readFile(new URL("../supabase/migrations/20261225182630_friend_notifications.sql",import.meta.url),"utf8"))
+const alerts=()=>api("notifications")
+const unread=async()=>(await api("notifications?count=1")).unread
 const env={testing:true,DB:{
  async query({text,values}){
    const r=await db.query(text,values)
@@ -97,6 +100,8 @@ assert.equal((await people("following")).items[0].id,b.id)
 await api(chat(b.id),msg,"POST",403)
 token=b.token
 assert.equal((await people("followers")).items[0].id,a.id)
+assert.equal((await alerts()).items[0].kind,"follow")
+assert.equal(await unread(),1)
 await api("history/"+entry.id,null,"GET",404)
 assert.equal((await api("export")).items.length,0)
 const first=await api(chat(a.id),msg)
@@ -104,9 +109,12 @@ assert.equal(first.seq,(await api(chat(a.id),msg)).seq)
 token=a.token
 const inbox=()=>api("friends/inbox")
 assert.equal((await inbox()).items[0].unread,1)
+assert.equal(await unread(),1)
+assert.equal((await alerts()).items[0].kind,"message")
 assert.equal((await api(chat(b.id))).items[0].body,msg.body)
 await api("friends/read?peer="+b.id,{seq:first.seq})
 assert.equal((await inbox()).items[0].unread,0)
+assert.equal(await unread(),0)
 const reply=await api(chat(b.id),{body:"OK",nonce:crypto.randomUUID()})
 assert.equal((await api(chat(b.id)+"&after="+first.seq)).items.length,1)
 assert.equal((await api(chat(b.id)+"&before="+reply.seq)).items.length,1)
@@ -153,15 +161,34 @@ const next=await voice("start",{peer:b.id})
 token=b.token
 await voice("end",{id:next.id})
 assert.equal((await incoming()).state,"idle")
+assert.equal((await alerts()).items.some(x=>x.kind==="missed"),false)
 const stale=await voice("start",{peer:a.id})
 await db.query("UPDATE bhshai.voice_calls SET expires=0")
 token=a.token
 await voice("accept",{id:stale.id},409)
+const missed=(await alerts()).items.filter(x=>x.kind==="missed")
+assert.equal(missed.length,1)
+assert.equal(missed[0].peer,b.id)
+token=c.token
+await api("notifications/read",{seq:missed[0].seq})
+assert.equal(await unread(),0)
+token=a.token
+assert.equal((await alerts()).items[0].read,false)
+await api("notifications/read",{through:missed[0].seq})
+assert.equal(await unread(),0)
+const cancelled=await voice("start",{peer:b.id})
+await voice("end",{id:cancelled.id})
+await voice("end",{id:cancelled.id})
+token=b.token
+assert.equal((await alerts()).items.filter(x=>x.kind==="missed").length,1)
+token=a.token
+console.log("New followers, deduplicated messages, read state, isolated notifications, declines and offline missed calls passed.")
 assert.equal((await incoming()).state,"idle")
 await voice("start",{peer:b.id})
 token=b.token
 console.log("Mutual-only calling, busy, expiry, decline, cross-account and device isolation, SDP exchange and unfollow termination passed.")
 await action("block",a.id)
+assert.equal((await alerts()).items.length,0)
 assert.equal((await db.query("SELECT * FROM bhshai.voice_slots")).rows.length,0)
 await voice("start",{peer:a.id},403)
 assert.equal((await people("blocked")).items.length,1)

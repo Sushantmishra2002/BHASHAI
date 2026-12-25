@@ -104,14 +104,15 @@ val tabIcons=listOf(R.drawable.ic_home,R.drawable.ic_chat,R.drawable.ic_translat
         }
     }
 }
-@Composable fun Model.Header(title:String,sub:String,go:(Int)->Unit){
+@Composable fun Model.Header(title:String,sub:String,go:(Int)->Unit,bell:Boolean=false){
     Row(verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f)){Text(title,fontWeight=FontWeight.Bold,fontSize=25.sp,lineHeight=31.sp,letterSpacing=(-.8).sp);Note(sub)}
+        if(bell)NotificationBell()
         SettingDot{go(4)}
     }
 }
 @Composable fun Model.Home(go:(Int)->Unit){
-    Header(tr("Hello")+", "+profile.str("name").ifBlank{"Student"}+" 👋","BHSHAI Connect  ·  @"+handle,go)
+    Header(tr("Hello")+", "+profile.str("name").ifBlank{"Student"}+" 👋","BHSHAI Connect  ·  @"+handle,go,bell=true)
     GardenBanner{
         Column(Modifier.padding(17.dp).fillMaxWidth(.65f),verticalArrangement=Arrangement.spacedBy(7.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){Logo(22.dp);Text("  BHSHAI",fontWeight=FontWeight.Bold,color=forest,fontSize=13.sp)}

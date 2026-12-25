@@ -56,3 +56,13 @@ Separate live auto-detection probes included Tamil → Nepali, Nepali → Tamil,
 MinT also translated Bodo and Kashmiri back into English. Some requests timed out. Kashmiri → English succeeded with nllb200-600M.
 Manipuri in Bengali script and Kashmiri and Sindhi in Devanagari use local script conversion. Spelling and omitted vowels are approximate.
 Provider checks used HTTP requests separately from the Android tests. They do not verify accuracy for every language pair or performance on physical phones.
+
+BHSHAI Connect 3.4.0 · 25 December 2026
+Two synthetic accounts on the hosted service followed each other and exchanged a test message and call invitation.
+An unanswered call expired while the receiving app was offline. Notifications showed one missed call, one message and one follower.
+The Home indicator displayed 3 unread events in mobile WebKit. Opening the message opened the chat. The French message was translated to Nepali and an English phrase to Hindi.
+The public GitHub Pages site loaded in mobile WebKit, signed in, listed the three events, marked them read, restored the session on reload and activated the service worker.
+The authenticated web AI endpoint answered a simple arithmetic prompt. Google translation through the server returned HTTP 503 during testing. The direct browser request succeeded and is used first.
+Android APK signature, alignment, package and upgrade key matched. Anonymous HTTPS GET and a cross-part byte range matched the release file.
+Tests used mobile browser emulation and automated Android checks. Physical iPhone installation and native audio hardware were not tested.
+Two Chromium clients on one host connected through the public site with synthetic microphones and loopback enabled. Both remote tracks played for over two seconds. Mute and hang-up were exercised. An earlier same-host call without loopback timed out. No phone-to-phone call was tested.

@@ -1,20 +1,35 @@
-# BHSHAI Connect for Android · 3.3.1
+# BHSHAI Connect for Android and iPhone · 3.4.0
 
-BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. The Android app connects to Supabase for verified accounts, history, friends and live search.
+BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. Each app connects to Supabase for verified accounts, history, friends and live search.
 
-[Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.3.1) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
-  <img src="cloud/checks/screens/04-sign-in.png" width="22%" alt="Log in and sign up">
-  <img src="cloud/checks/screens/05-home.png" width="22%" alt="Home screen">
-  <img src="cloud/checks/screens/09b-find.png" width="22%" alt="Find friends">
+  <img src="cloud/checks/screens/web-login.webp" width="22%" alt="Sign in on the web">
+  <img src="cloud/checks/screens/home-340.webp" width="22%" alt="Android Home with notification bell">
+  <img src="cloud/checks/screens/notifications.webp" width="22%" alt="Missed call, message and follower alerts">
   <img src="cloud/checks/screens/11-profile.png" width="22%" alt="Profile">
 </p>
+
+## iPhone and web
+
+Open [BHSHAI Connect](https://sushantmishra2002.github.io/BHASHAI/) in Safari, tap Share, choose Add to Home Screen and select Add. Enable Open as Web App if offered. Launch the icon, then sign in with your existing username or email. You can also register with email verification. A browser and its Home Screen app may require separate sign-ins.
+
+The web client provides AI chat, text and voice translation, photos and text-based documents, shared history, profile editing, friends, direct messages and foreground calls. Give the microphone permission only when recording or placing or answering a call. Keep the app open for ringing. Web recordings are limited to 12 seconds. PDFs require selectable text and are limited to 30 pages. Scanned pages can be attached separately as photos. On-device models and Android background call services are Android features.
+
+Web access uses a saved browser session on this GitHub Pages origin. Sign out on shared devices. The service worker caches only the public interface. Online features need internet. The app passes AI prompts, selected attachments and voice clips through Supabase to free Kilo models. Web search uses the same protected search route as Android. PDF.js and fflate load on demand from jsDelivr with integrity checks. No API key goes in the web client.
+
+## Notifications
+
+Tap the bell on Home to view up to 100 recent messages, missed calls and new follower events. The badge counts unread events. Tap an event to open a conversation or the follower list. Opening a conversation marks its existing message alerts read. Mark all as read acknowledges only events through the newest one shown. Notifications sync by account and do not contain a copy of the message body.
+
+An unanswered call becomes missed when the caller hangs up or the 45-second invitation expires and the next call or notification check runs. Answering or explicitly declining a call prevents a missed-call alert. The inbox works when you return after being offline. This version has no push notifications or lock-screen alerts while closed.
 
 ## Repository guide
 
 | Directory | Contents |
 | --- | --- |
+| [web](web) | Installable web app published from the root of the gh-pages branch |
 | [android](android) | Kotlin and Java app, resources, Gradle wrapper and tests |
 | [cloud/supabase](cloud/supabase) | PostgreSQL migrations, API and read-only APK download function |
 | [cloud/tests](cloud/tests) | Database, account, messaging, search and service checks |
@@ -22,9 +37,11 @@ BHSHAI Connect combines multilingual AI chat, text and voice translation, docume
 
 Use the existing hosted app for normal use. For an independent deployment, create a separate Supabase project, apply the migrations in timestamp order, each in a transaction, configure the two provider secrets below, deploy the functions and change `bhshaiProject` in [android/gradle.properties](android/gradle.properties) before building. The public project reference is part of the client. Keep private keys, local Android configuration, account data and generated binaries outside source control.
 
-## Install and sign in
+For a web deployment, publish only the contents of `web/` at a secure origin. Set the API base and content security policy in `app.js` and `index.html`, and allow that specific origin in `cloud/supabase/functions/bhshai/browser.js`. Bump the cache name in `sw.js` when changing the shell. Keep the origin restricted to trusted apps because browser storage is shared by origin.
 
-Download BHSHAI-Connect.apk completely (66,236,690 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 12. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0 and 3.3.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+## Install and sign in on Android
+
+Download BHSHAI-Connect.apk completely (66,252,802 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 13. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0 and 3.3.1. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -76,7 +93,7 @@ TAVILY_API_KEY is stored in the same Supabase Secrets panel. The app calls POST 
 
 ## Backend source and tests
 
-The cloud directory contains the deployed PostgreSQL migrations, both Edge Functions, and tests. Both migrations have already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
+The cloud directory contains the deployed PostgreSQL migrations, both Edge Functions, and tests. All three migrations have already run on the production project. The database uses a private schema and row-level security. The app authenticates with its own server-issued session token. The edge gateway allows registration requests without a Supabase JWT. The function itself checks authorization on private requests. Keep SUPABASE_DB_URL server-side. The Android project uses the public project reference in android/gradle.properties.
 
 From cloud, install the development dependency with `npm ci` and run `npm test`. The tests use an isolated PostgreSQL environment and simulated email. Run node tests/health.mjs vnbewutmzvillddbehyf to check the hosted deployment without sending an email. The checks directory includes Android test results, database test results, live checks and the APK signature and hash.
 

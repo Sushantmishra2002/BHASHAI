@@ -67,7 +67,7 @@ actions.close = () => sheet.close()
 actions.install = () =>
   pop(
     "Install BHSHAI",
-    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.1">Android APK ${I("download")}</a>`,
+    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.5.0">Android APK ${I("download")}</a>`,
   )
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]")
@@ -121,7 +121,7 @@ async function api(path, body, method = body ? "POST" : "GET", publicRoute = fal
       credentials: "omit",
     })
     if (auth !== token) throw Error("Session changed.")
-    if (r.ok && path === "photo" && method === "GET") return r.blob()
+    if (r.ok && (path === "photo" || path.startsWith("friends/photo?")) && method === "GET") return r.blob()
     const j = await r.json().catch(() => ({}))
     if (!r.ok) {
       if (!publicRoute && r.status === 401) reset()
@@ -135,8 +135,37 @@ async function api(path, body, method = body ? "POST" : "GET", publicRoute = fal
     clearTimeout(timer)
   }
 }
-const calls = voiceCalls(api, toast, I)
+const avatars = new Map()
+function paintAvatar(el, person) {
+  const peer = person.peer || person.id, tag = person.photo
+  const key = peer + "/" + tag
+  if (el.dataset.version === key) return
+  el.dataset.version = key
+  el.textContent = person.username[0].toUpperCase()
+  if (![peer, tag].every(x => /^[a-f0-9-]{36}$/.test(x))) return
+  if (!avatars.has(key)) {
+    if (avatars.size >= 40) avatars.delete(avatars.keys().next().value)
+    avatars.set(key, api("friends/photo?peer=" + peer + "&v=" + tag))
+  }
+  const request = avatars.get(key)
+  request.then(blob => {
+    if (!el.isConnected || el.dataset.version !== key) return
+    const img = new Image(), url = URL.createObjectURL(blob)
+    img.alt = "Profile photo of @" + person.username
+    img.onload = () => {
+      if (el.isConnected && el.dataset.version === key) el.replaceChildren(img)
+      URL.revokeObjectURL(url)
+    }
+    img.onerror = () => URL.revokeObjectURL(url)
+    img.src = url
+  }).catch(() => {
+    if (avatars.get(key) === request) avatars.delete(key)
+    if (el.dataset.version === key) delete el.dataset.version
+  })
+}
+const calls = voiceCalls(api, toast, I, paintAvatar)
 function reset() {
+  avatars.clear()
   calls.stop()
   user = null
   token = null
@@ -333,6 +362,8 @@ function profile() {
     "profile",
     "My profile",
     `<div class="stack"><div class="box row"><div id="avatar" class="avatar">${esc(user.username[0].toUpperCase())}</div><div class="grow break"><h3>@${esc(user.username)}</h3><small>${esc(user.email)}</small></div>${icon("picture", "camera", "Change photo")}<input type="file" accept="image/*" hidden id="picture"></div>
+ <small>Your photo is visible to signed-in people, including those who don’t follow you. Blocked accounts cannot see it.</small>
+ ${user.photo ? '<button class="secondary" id="removePhoto">Remove photo</button>' : ""}
  <div class="tabs">${B("people", "Followers", "users", "", "followers")}${B("people", "Following", "users", "", "following")}</div>
  <form class="box stack" id="update">${["name", "location", "education", "institution", "interests", "goals"].map((k) => `<label>${k[0].toUpperCase() + k.slice(1)}<input name="${k}" maxlength="240" value="${esc(p[k])}"></label>`).join("")}${submit("Save profile", "check")}</form>
  ${B("go", "Activity history", "history", "box", "history")}${B("people", "Blocked accounts", "shield-check", "box", "blocked")}${B("install", "Install BHSHAI", "download", "box install")}${B("export", "Export account", "download", "box")}${B("logout", "Sign out", "log-out", "danger")}</div>`,
@@ -347,6 +378,15 @@ function profile() {
         }
       })
       .catch(() => {})
+  if ($("#removePhoto")) $("#removePhoto").onclick = async () => {
+    try {
+      await api("photo", null, "DELETE")
+      if (stamp === epoch) {
+        user.photo = false
+        profile()
+      }
+    } catch (e) { toast(e.message) }
+  }
   $("#picture").onchange = async (e) => {
     try {
       if (e.target.files.length) {
@@ -685,7 +725,7 @@ actions.read = (peer) => {
   })
 }
 const snippet = (p) =>
-  `<span class="avatar">${esc(p.username[0].toUpperCase())}</span><span class="grow">@${esc(p.username)}<small>${p.follower && p.following ? "Friends" : p.follower ? "Follows you" : p.following ? "Following" : "BHSHAI"}</small></span>`
+  `<span class="avatar" data-peer-avatar></span><span class="grow">@${esc(p.username)}<small>${p.follower && p.following ? "Friends" : p.follower ? "Follows you" : p.following ? "Following" : "BHSHAI"}</small></span>`
 const human = (text) => /\p{L}/u.test(text) && !/^https?:\/\/\S+$/i.test(text)
 let waiting = [],
   active = 0
@@ -765,7 +805,7 @@ function friends(kind = "inbox", query = "") {
         data.items
           .map((p) => {
             if (kind === "inbox")
-              return `<button class="item" data-act="thread" data-value="${p.id}"><span class="avatar">${esc(p.username[0].toUpperCase())}</span><span class="grow">@${esc(p.username)}<small dir="auto">${esc(p.body)}</small></span>${p.unread ? "<b>" + Number(p.unread) + "</b>" : I("chevron-right")}</button>`
+              return `<button class="item" data-act="thread" data-value="${p.id}"><span class="avatar" data-peer-avatar></span><span class="grow">@${esc(p.username)}<small dir="auto">${esc(p.body)}</small></span>${p.unread ? "<b>" + Number(p.unread) + "</b>" : I("chevron-right")}</button>`
             return `<div class="item">${snippet(p)}${kind === "blocked" ? B("unblock", "Unblock", "", "", p.id) : B("follow", p.following ? "Unfollow" : "Follow", "", "active", p.id) + icon("thread", "message-circle", "Message " + p.username, p.id)}</div>`
           })
           .join("") ||
@@ -773,6 +813,7 @@ function friends(kind = "inbox", query = "") {
           kind === "inbox" ? "No conversations yet. Find a friend to start chatting." : "No matches here.",
           "users",
         )
+      list.querySelectorAll("[data-peer-avatar]").forEach((el, i) => paintAvatar(el, data.items[i]))
       if (kind === "inbox") data.items.forEach((p, i) => translated(list.querySelectorAll("small")[i], p, true))
       if (!data.items.length && kind === "inbox")
         list.insertAdjacentHTML("beforeend", B("people", "Add friends", "user-plus", "primary", "search"))
@@ -827,6 +868,7 @@ function thread(uid) {
     button = $("#send button"),
     dial = $("[data-act=call]"),
     head = $(".bar h1")
+  head.innerHTML = '<span class="avatar"></span><span class="who"></span>'
   let person,
     timer,
     cursor = 0,
@@ -857,7 +899,8 @@ function thread(uid) {
       if (epoch !== stamp) return
       const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 100
       person = r.person
-      head.textContent = "@" + person.username
+      head.querySelector(".who").textContent = "@" + person.username
+      paintAvatar(head.querySelector(".avatar"), person)
       button.disabled = !r.canSend
       dial.disabled = !(person.following && person.follower)
       notice.textContent = !r.canSend

@@ -34,6 +34,11 @@ class CallAlerts:Service(){
         private const val RINGING=41
         @Volatile var visible=false
         private fun prefs(c:Context)=c.getSharedPreferences("call-alerts",0)
+        // Keep the invitation dismissed even after process death before the network response.
+        fun consume(c:Context,id:String){
+            if(id.isNotEmpty()&&!handled(c,id))prefs(c).edit().putString("handled",id).commit()
+        }
+        fun handled(c:Context,id:String)=id.isNotBlank()&&prefs(c).getString("handled",null)==id
         fun enabled(c:Context,id:String)=id.isNotEmpty()&&prefs(c).getString("owner",null)==id
         fun clear(c:Context){c.getSystemService(NotificationManager::class.java).cancel(RINGING)}
         fun disable(c:Context){
@@ -132,7 +137,7 @@ class CallAlerts:Service(){
         }finally{socket.cancel();events.close()}
     }
     internal fun update(r:JSONObject){
-        val remaining=ringTime(r)
+        val remaining=if(handled(this,r.str("id")))0L else ringTime(r)
         pending=remaining>0L
         if(!pending||visible){current="";clear(this);return}
         if(current==r.str("id"))return

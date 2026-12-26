@@ -7,6 +7,7 @@ await db.exec("BEGIN;"+await readFile(new URL("../supabase/migrations/2026122416
 await db.exec(await readFile(new URL("../supabase/migrations/20261225132428_mutual_voice_calls.sql",import.meta.url),"utf8"))
 await db.exec(await readFile(new URL("../supabase/migrations/20261225182630_friend_notifications.sql",import.meta.url),"utf8"))
 await db.exec(await readFile(new URL("../supabase/migrations/20261225190000_call_alerts.sql",import.meta.url),"utf8"))
+await db.exec(await readFile(new URL("../supabase/migrations/20261226063800_call_media_and_profile_photos.sql",import.meta.url),"utf8"))
 const alerts=()=>api("notifications")
 const unread=async()=>(await api("notifications?count=1")).unread
 const env={testing:true,DB:{
@@ -95,6 +96,31 @@ const msg={body:"こんにちは साथी 👋",nonce:crypto.randomUUID()}
 const search=await people("search&q=ba")
 assert.equal((await people("search&q=b_")).items.length,0)
 assert.equal(search.items[0].username,"bala");assert(!JSON.stringify(search).includes("@"))
+const getPic=(auth,peer,v)=>handle(new Request("https://test.invalid/bhshai/v1/friends/photo?peer="+peer+"&v="+v,{headers:{Authorization:"Bearer "+auth}}),env)
+token=b.token
+await api("photo",{photo:"/9j/AQ=="},"PUT")
+token=a.token
+const photoUser=(await people("search&q=ba")).items[0]
+assert.ok(photoUser.photo && !photoUser.avatar && !photoUser.email)
+assert.equal((await getPic("",b.id,photoUser.photo)).status,401)
+assert.equal((await getPic(token,b.id,photoUser.photo)).status,200)
+assert.equal((await api(chat(b.id))).person.photo,photoUser.photo)
+token=b.token
+await api("photo",{photo:"/9j/Ag=="},"PUT")
+token=a.token
+const changedPhoto=(await api(chat(b.id))).person.photo
+assert.notEqual(changedPhoto,photoUser.photo)
+assert.equal((await getPic(token,b.id,photoUser.photo)).status,404)
+assert.equal((await getPic(token,b.id,changedPhoto)).status,200)
+token=b.token
+await api("photo",null,"DELETE")
+token=a.token
+assert.equal((await getPic(token,b.id,changedPhoto)).status,404)
+assert.equal((await api(chat(b.id))).person.photo,null)
+token=b.token
+await api("photo",{photo:"/9j/Aw=="},"PUT")
+token=a.token
+const lastPhoto=(await api(chat(b.id))).person.photo
 await api(chat(b.id),msg,"POST",403)
 await action("follow",b.id)
 assert.equal((await people("following")).items[0].id,b.id)
@@ -192,6 +218,27 @@ await action("follower",a.id,"DELETE")
 assert.equal((await voice("pulse",{id})).state,"ended")
 token=a.token
 await action("follow",b.id)
+for(const [dial,answer] of [["native","web"],["native","native"],["web","native"],["web","web"]]){
+ ip=crypto.randomUUID()
+ const call=await voice("start",{peer:b.id,media:dial})
+ token=b.token
+ assert.equal((await voice("pulse",{id:call.id})).secret,undefined)
+ await voice("accept",{id:call.id,media:answer})
+ if(dial==="web"&&answer==="web"){
+  assert.equal((await voice("pulse",{id:call.id})).media,"web")
+  await voice("relay",{id:call.id})
+ }
+ const result=await voice("pulse",{id:call.id})
+ assert.equal(result.media,"relay")
+ assert.equal(Buffer.from(result.secret,"base64").length,32)
+ token=c.token
+ assert.equal((await voice("pulse",{id:call.id})).secret,undefined)
+ token=a.token
+ assert.equal((await voice("pulse",{id:call.id})).secret,result.secret)
+ await voice("end",{id:call.id})
+ assert.equal((await voice("pulse",{id:call.id})).secret,undefined)
+}
+console.log("Native and browser call negotiation, fallback, media access restricted to accepted sessions and cleanup passed.")
 const next=await voice("start",{peer:b.id})
 token=b.token
 await voice("end",{id:next.id})
@@ -228,6 +275,8 @@ assert.equal((await db.query("SELECT * FROM bhshai.voice_slots")).rows.length,0)
 await voice("start",{peer:a.id},403)
 assert.equal((await people("blocked")).items.length,1)
 token=a.token
+assert.equal((await getPic(token,b.id,lastPhoto)).status,404)
+console.log("Signed-in non-follower photo lookup, refresh, deletion and blocked denial passed.")
 await api(chat(b.id),null,"GET",404)
 await api(chat(b.id),msg,"POST",404)
 assert.equal((await inbox()).items.length,0)

@@ -38,12 +38,16 @@ local.bhashai.SocialTest
   PASS notificationLabels
   PASS callingPermissions
   PASS failedMicrophoneDoesNotAcceptCall
+  PASS profilePhotoVersionChanges
   PASS backgroundRingAndCancellation
+  PASS answeredInvitationIsNotShownAgain
   PASS incomingAlertsExpire
   PASS callWakeSignal
+  PASS answeringConnectsOnceAndReopenDoesNotRing
   PASS handles
   PASS receiverLanguage
+  PASS voiceFrameRoundTripAndMute
   PASS authenticatedSessionsOnly
 local.bhashai.TabsTest
   PASS allTabs
-40 tests passed
+44 tests passed

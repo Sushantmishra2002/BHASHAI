@@ -74,3 +74,12 @@ Mobile WebKit loaded the hosted notification control, signed in and registered t
 The Android tests include notification posting and cancellation, expiry and a failed audio initialization before acceptance. Real device audio, Android battery management, Apple push delivery and cross-network connectivity remain unverified.
 The signed Android 3.4.1 APK matched the previous signing key. Anonymous full download and HTTP 206 range tests matched the APK byte for byte.
 With the test tab closed, a simulated Web Push event in Chromium called showNotification with the expected title. Notification display was mocked because the headless browser denied OS notification permission.
+
+BHSHAI Connect 3.5.0 · 26 December 2026
+Two temporary accounts on the live backend verified a non-follower could find a photo, then see a changed version in chat and observe removal. Blocked photo requests were checked in the database test suite.
+Chromium with two synthetic microphones and one client negotiating the native mode exchanged encrypted audio through the live relay. Both received 20 playback buffers and a nonzero audio peak by the sample check. The clients displayed photos in Followers, conversation headers and the call UI.
+The Android build's compiled VoiceFrames class exchanged a 440 Hz test signal with web/relay.js in both directions in a separate JVM and JavaScript interoperability test.
+The reverse call on the published website played two live WebRTC tracks with loopback enabled. Both browser tests exercised mute and hang-up. Production web assets matched the GitHub Pages source.
+A public download matched the signed test build byte for byte, including a 206 range request across two stored parts. Signing certificate matches 3.4.1.
+Physical Android and iPhone microphones, routing, background restrictions and real mobile-network handoffs still require testing on phones.
+The hosted search page displayed a 120-pixel test image at 41 CSS pixels and the updated service worker activated in Chromium.

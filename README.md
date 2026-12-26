@@ -1,8 +1,8 @@
-# BHSHAI Connect for Android and iPhone · 3.4.1
+# BHSHAI Connect for Android and iPhone · 3.5.0
 
 BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. Each app connects to Supabase for verified accounts, history, friends and live search.
 
-[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.4.1) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.5.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
   <img src="cloud/checks/screens/web-login.webp" width="22%" alt="Sign in on the web">
@@ -15,7 +15,7 @@ BHSHAI Connect combines multilingual AI chat, text and voice translation, docume
 
 Open [BHSHAI Connect](https://sushantmishra2002.github.io/BHASHAI/) in Safari, tap Share, choose Add to Home Screen and select Add. Enable Open as Web App if offered. Launch the icon, then sign in with your existing username or email. You can also register with email verification. A browser and its Home Screen app may require separate sign-ins.
 
-The web client provides AI chat, text and voice translation, photos and text-based documents, shared history, profile editing, friends, direct messages and foreground calls. Give the microphone permission only when recording or placing or answering a call. Keep the app open for ringing. Web recordings are limited to 12 seconds. PDFs require selectable text and are limited to 30 pages. Scanned pages can be attached separately as photos. On-device models and Android background call services are Android features.
+The web client provides AI chat, text and voice translation, photos and text-based documents, shared history, profile editing, friends, direct messages and foreground calls. Give the microphone permission only when recording or placing or answering a call. Keep the app open during a call. See below for optional background alerts. Web recordings are limited to 12 seconds. PDFs require selectable text and are limited to 30 pages. Scanned pages can be attached separately as photos. On-device models and Android background call services are Android features.
 
 Web access uses a saved browser session on this GitHub Pages origin. Sign out on shared devices. The service worker caches only the public interface. Online features need internet. The app passes AI prompts, selected attachments and voice clips through Supabase to free Kilo models. Web search uses the same protected search route as Android. PDF.js and fflate load on demand from jsDelivr with integrity checks. No API key goes in the web client.
 
@@ -43,11 +43,11 @@ An unanswered call becomes missed when the caller hangs up or the 45-second invi
 
 Use the existing hosted app for normal use. For an independent deployment, create a separate Supabase project, apply the migrations in timestamp order, each in a transaction, configure the two provider secrets below, deploy the functions and change `bhshaiProject` in [android/gradle.properties](android/gradle.properties) before building. The public project reference is part of the client. Keep private keys, local Android configuration, account data and generated binaries outside source control.
 
-For a web deployment, publish only the contents of `web/` at a secure origin. Set the API base and content security policy in `app.js` and `index.html`, and allow that specific origin in `cloud/supabase/functions/bhshai/browser.js`. Bump the cache name in `sw.js` when changing the shell. Keep the origin restricted to trusted apps because browser storage is shared by origin.
+For a web deployment, publish only the contents of `web/` at a secure origin. Set the API base, Realtime host and content security policy in `app.js`, `relay.js` and `index.html`, and allow that specific origin in `cloud/supabase/functions/bhshai/browser.js`. Bump the cache name in `sw.js` when changing the shell. Keep the origin restricted to trusted apps because browser storage is shared by origin.
 
 ## Install and sign in on Android
 
-Download BHSHAI-Connect.apk completely (60,421,562 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 14. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1 and 3.4.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (60,430,427 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 15. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1, 3.4.0 and 3.4.1. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -59,7 +59,7 @@ The app sends registration, password recovery, login, profile, saved activity, f
 
 ## Find people and chat
 
-1. Share your username privately with a friend. Tap Add friends on Home or go to Friends → Add friends and type the first two or more characters of their username. Tap Follow. Only your username is shown to other users in search.
+1. Share your username privately with a friend. Tap Add friends on Home or go to Friends → Add friends and type the first two or more characters of their username. Tap Follow. Signed-in people can see your username and profile photo before following you. Email and profile details stay private. Change or remove your photo in Profile. Blocked accounts cannot request your photo. A new version identifier on each change lets clients refresh the image in an open conversation.
 2. Open Profile → Followers or Following to see your lists. A person who follows you can receive your first message. They can reply once you send it. To let either person start, open Followers and tap Follow back. Tap Message beside the username.
 3. Open Friends → Messages for conversations and unread counts. While connected, open chats check for new messages about 1.4 seconds after each response. The inbox checks about every 5.5 seconds. Network latency adds to these times. Message alerts appear in the app.
 4. You can unfollow, remove a follower or block someone. Blocking removes both follows and hides the thread. Unblocking does not restore follows. Messages are stored on the server without end-to-end encryption. Private mode only applies to study activity. Account deletion removes messages for both participants.
@@ -80,8 +80,10 @@ The original stays in the conversation. Tap **Show original** or **Show translat
 
 1. Both people should update BHSHAI Connect and follow each other. Enable incoming call alerts on each phone if you want calls while the app is closed. The app checks for invitations on every signed-in screen while visible.
 2. Open a conversation, tap the phone icon beside the friend's name, then grant microphone access. The other person can answer or decline. An invitation expires after 45 seconds.
-3. Once connected, use Mute, Speaker or End call. An Android microphone foreground service supports ongoing calls in the background. The microphone opens before the app signals acceptance. Android uses the packaged voice.html page in Android System WebView. Keep WebView updated. Unfollowing, removing a follower, blocking or signing out removes the server session. The other device disconnects on its next check.
-4. Voice uses an encrypted WebRTC audio stream. The server exchanges connection information and does not record audio. A peer may learn your network address. The app uses Google and Cloudflare STUN servers. Some mobile networks, VPNs and firewalls require a TURN relay. No relay or billing account is configured. If the connection fails, try another network. Voice conversations are not translated.
+3. Once connected, use Mute or End call. Android also offers Speaker and a microphone foreground service for ongoing calls. An answered invitation is remembered on the device, so reopening BHSHAI skips that same invitation. Removing a follow, blocking or signing out removes the server call. The peer disconnects on its next check.
+4. Android uses AudioRecord and AudioTrack without an embedded browser. Audio capture starts after acceptance. Calls involving Android use Supabase Realtime Broadcast, which also provides a fallback when two updated browsers cannot connect directly. Browser calls first try WebRTC with Google and Cloudflare STUN. Direct peers may learn each other’s network address. Voice conversations are not translated.
+5. Relay packets carry 120 ms of 16 kHz mono speech using µ-law. The two accepted sessions receive a per-call key from the backend. AES-GCM protects packet contents. Each receiver checks direction and sequence before playback. The server knows the key, so this design requires trust in the backend. The app does not record calls or store audio packets in Postgres. Ending the call removes its session and key.
+6. The relay uses the project's existing Realtime message and bandwidth quotas. Each side sends roughly 8.3 packets per second. Quota exhaustion or restricted WebSockets can interrupt calls. No paid fallback is enabled. For the best test, update both phones, then make a call in each direction.
 
 ### Check an update on two phones
 

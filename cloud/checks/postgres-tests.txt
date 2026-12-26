@@ -1,8 +1,10 @@
 OTP and ticket expiry and five-attempt limit passed.
 OTP delivery failure, required verification, retry throttling and replay protection passed.
 Per-session call topics, push registration, gateway restrictions, signed empty wakeup and expired endpoint removal passed.
+Native and browser call negotiation, fallback, media access restricted to accepted sessions and cleanup passed.
 New followers, deduplicated messages, read state, isolated notifications, declines and offline missed calls passed.
 Mutual-only calling, busy, expiry, decline, cross-account and device isolation, SDP exchange and unfollow termination passed.
+Signed-in non-follower photo lookup, refresh, deletion and blocked denial passed.
 Profile, study history, account isolation, social lists, permission checks, direct messages, duplicate prevention, unread counts, pagination and blocking passed.
 Verified password reset, revocation and deletion passed.
 Free-only search, usage, pay-as-you-go refusal and HTTPS sources passed.

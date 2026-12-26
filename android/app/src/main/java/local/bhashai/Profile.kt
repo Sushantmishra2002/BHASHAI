@@ -91,7 +91,7 @@ import org.json.*
     if(panel==4)Panel{Logo(76.dp);Title("BHSHAI Connect "+BuildConfig.VERSION_NAME);Note("Multilingual study assistant · Supabase · Kilo · OVHcloud · Tavily · Open-Meteo · Google Translate · Android speech · PDFBox. Verify generated answers before use.")}
     if(panel==0)Panel{
         photo?.let{Image(it.asImageBitmap(),tr("Profile"),Modifier.size(110.dp).clip(CircleShape))}
-        Note("Photo · automatic square centre crop")
+        Note("Profile photos are visible to signed-in users in search and chats. Blocked accounts cannot view yours.")
         Strip{
             Act("Choose photo"){pick.launch("image/*")}
             if(photo!=null)Act("Remove"){work{call("photo","DELETE");refresh(true)}}

@@ -13,7 +13,9 @@ class VoiceService:Service(){
         var hangup:(()->Unit)?=null
         fun start(app:Application,stop:()->Unit){
             hangup=stop
-            app.startForegroundService(Intent(app,VoiceService::class.java))
+            // A visible activity starts this service. A fast cancel can arrive before onStartCommand.
+            try{app.startService(Intent(app,VoiceService::class.java))}
+            catch(e:RuntimeException){hangup=null;throw e}
         }
         fun finish(app:Application){
             hangup=null
@@ -23,16 +25,16 @@ class VoiceService:Service(){
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         if(intent?.action=="end"||hangup==null){hangup?.invoke();stopSelf();return START_NOT_STICKY}
-        val manager=getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("voice","Voice calls",NotificationManager.IMPORTANCE_LOW))
-        val opts=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        val open=PendingIntent.getActivity(this,5,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),opts)
-        val stop=PendingIntent.getService(this,6,Intent(this,VoiceService::class.java).setAction("end"),opts)
-        val n=Notification.Builder(this,"voice").setSmallIcon(R.drawable.ic_voice_call)
-            .setCategory(Notification.CATEGORY_CALL).setContentTitle("BHSHAI voice call")
-            .setContentText("Tap to return to the call").setOngoing(true).setContentIntent(open)
-            .addAction(Notification.Action.Builder(null,"End call",stop).build()).build()
         try{
+            val manager=getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel("voice","Voice calls",NotificationManager.IMPORTANCE_LOW))
+            val opts=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val open=PendingIntent.getActivity(this,5,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),opts)
+            val stop=PendingIntent.getService(this,6,Intent(this,VoiceService::class.java).setAction("end"),opts)
+            val n=Notification.Builder(this,"voice").setSmallIcon(R.drawable.ic_voice_call)
+                .setCategory(Notification.CATEGORY_CALL).setContentTitle("BHSHAI voice call")
+                .setContentText("Tap to return to the call").setOngoing(true).setContentIntent(open)
+                .addAction(Notification.Action.Builder(null,"End call",stop).build()).build()
             if(Build.VERSION.SDK_INT>=30)startForeground(33,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(33,n)
         }catch(_:RuntimeException){hangup?.invoke();stopSelf()}
@@ -49,9 +51,9 @@ class CallRoute(app:Application,private val interrupt:()->Unit) {
     private val focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-        .setOnAudioFocusChangeListener{if(it==AudioManager.AUDIOFOCUS_LOSS||it==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)interrupt()}.build()
+        .setOnAudioFocusChangeListener{if(it==AudioManager.AUDIOFOCUS_LOSS)interrupt()}.build()
     fun open(){
-        check(audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        audio.requestAudioFocus(focus)
         audio.mode=AudioManager.MODE_IN_COMMUNICATION
         loud(false)
     }

@@ -1,6 +1,11 @@
 package local.bhashai
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,11 +37,41 @@ private fun JSONObject.followsMe()=optInt("follower")==1
 private fun JSONObject.following()=optInt("following")==1
 fun mergeThread(old:List<JSONObject>,incoming:List<JSONObject>)=(old+incoming).distinctBy{it.getLong("seq")}.sortedBy{it.getLong("seq")}
 private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(o.getLong("sent")))
-@Composable private fun Identity(person:JSONObject,detail:String){
+private val imageSlots=Semaphore(4)
+internal fun avatarPath(person:JSONObject):String?{
+    val uid=person.str("id")
+    val version=person.str("photo")
+    if(!listOf(uid,version).all{it.matches(Regex("[a-f0-9-]{36}"))})return null
+    return "friends/photo?peer="+uid+"&v="+version
+}
+@Composable fun Model.FriendAvatar(person:JSONObject,size:Int=44){
+    val client=link
+    val path=avatarPath(person)
+    var photo by remember(client,path){mutableStateOf<android.graphics.Bitmap?>(null)}
+    LaunchedEffect(client,path){
+        if(client==null||path==null)return@LaunchedEffect
+        try{
+            photo=withContext(Dispatchers.IO){imageSlots.withPermit{
+                val bytes=client.bytes(path)
+                val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+                if(bounds.outWidth !in 1..4096||bounds.outHeight !in 1..4096)return@withPermit null
+                val opts=BitmapFactory.Options().apply{
+                    while(maxOf(bounds.outWidth,bounds.outHeight)/inSampleSize.coerceAtLeast(1)>384)inSampleSize=inSampleSize.coerceAtLeast(1)*2
+                }
+                BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+            }}
+        }catch(e:CancellationException){throw e}catch(_:Exception){}
+    }
+    Box(Modifier.size(size.dp).clip(CircleShape).background(actionBrush),contentAlignment=Alignment.Center){
+        val b=photo
+        if(b!=null)Image(b.asImageBitmap(),"Profile photo of @"+person.str("username"),Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+        else Text(person.str("username").take(1).uppercase(),color=Color.White,fontWeight=FontWeight.Bold,fontSize=(size*.42f).sp)
+    }
+}
+@Composable private fun Model.Identity(person:JSONObject,detail:String){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        Box(Modifier.size(44.dp).clip(CircleShape).background(actionBrush),contentAlignment=Alignment.Center){
-            Text(person.str("username").take(1).uppercase(),color=Color.White,fontWeight=FontWeight.Bold,fontSize=19.sp)
-        }
+        FriendAvatar(person)
         Column(Modifier.weight(1f)){
             Text("@"+person.str("username"),fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(detail,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -155,7 +190,7 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
 
 @Composable private fun Model.Direct(person:JSONObject){
     val uid=person.str("id")
-    val identity=remember(person){JSONObject(person.toString()).put("unread",0)}
+    var identity by remember(person){mutableStateOf(JSONObject(person.toString()).put("unread",0))}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val list=rememberLazyListState()
     val scope=rememberCoroutineScope()
@@ -194,7 +229,9 @@ private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,
                     val atBottom=list.firstVisibleItemIndex==0
                     if(!loaded)older=r.optBoolean("more")
                     if(batch.isNotEmpty()){messages=mergeThread(messages,batch);cursor=batch.last().getLong("seq")}
-                    mutual=canCall(r.getJSONObject("person"))
+                    val fresh=r.getJSONObject("person")
+                    if(fresh.str("photo")!=identity.str("photo")||fresh.str("username")!=identity.str("username"))identity=fresh
+                    mutual=canCall(fresh)
                     canSend=r.optBoolean("canSend");loaded=true;error=""
                     if(batch.isNotEmpty()&&atBottom)list.scrollToItem(0)
                     val incoming=messages.lastOrNull{it.str("sender")==uid}?.optLong("seq")?:0

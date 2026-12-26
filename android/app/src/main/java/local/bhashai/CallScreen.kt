@@ -1,6 +1,7 @@
 package local.bhashai
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.media.*
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,16 +77,8 @@ import java.util.Locale
             Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.surface){
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-                    s.rtc?.view?.let{web->
-                        key(web){androidx.compose.ui.viewinterop.AndroidView(factory={
-                            (web.parent as? android.view.ViewGroup)?.removeView(web)
-                            web
-                        },modifier=Modifier.size(1.dp))}
-                    }
                     Note("BHSHAI   •   Voice call")
-                    Box(Modifier.size(86.dp).background(actionBrush,CircleShape),contentAlignment=Alignment.Center){
-                        Text(s.name.take(1).uppercase(),color=Color.White,fontWeight=FontWeight.Bold,fontSize=33.sp)
-                    }
+                    FriendAvatar(s.person,86)
                     Title("@"+s.name)
                     Text(s.status,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
                     if(s.started>0){
@@ -96,10 +89,14 @@ import java.util.Locale
                             FilterChip(s.microphoneOff,{calls.mute(s)},{Text(if(s.microphoneOff)"Unmute" else "Mute")})
                             FilterChip(s.loud,{calls.speaker(s)},{Text("Speaker")})
                         }
-                    }else Note("Direct audio between mutual friends. Both phones need internet access. Your network address may be visible to your friend.")
+                    }else Note("Encrypted audio via Supabase. Only people who follow each other can call.")
                     if(s.waiting){
                         if(recording)Note("Stop voice recording before answering.")
-                        Button({mic.launch(Manifest.permission.RECORD_AUDIO)},Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=!recording){
+                        Button({
+                            CallAlerts.consume(app,s.id)
+                            if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)calls.answer(s)
+                            else mic.launch(Manifest.permission.RECORD_AUDIO)
+                        },Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=!recording){
                             Icon(painterResource(R.drawable.ic_voice_call),null)
                             Text("  Answer")
                         }

@@ -42,7 +42,7 @@ function shape(k,d){
 async function route(req,env){
  const url=new URL(req.url), q=url.searchParams,m=req.method, now=Date.now()
  const requestPath=url.pathname.replace(/^\/(?:functions\/v1\/)?bhshai(?=\/|$)/,"")
- if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.4.1"})
+ if((!requestPath||requestPath==="/")&&m==="GET")return json({service:"BHSHAI Connect",version:"3.5.0"})
  check(requestPath.startsWith("/v1/"),"Not found",404)
  const path=requestPath.slice(4)
  const sql=(text,...values)=>({text,values})
@@ -181,7 +181,7 @@ async function route(req,env){
      if(globalThis.EdgeRuntime?.waitUntil)globalThis.EdgeRuntime.waitUntil(task)
      else return task
    }
-   return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json,notify})
+   return calls({path,m,b,owner,authHash,now,check,one,run,throttle,json,notify,publicKey:env.publicKey})
  }
  if(path==="web-search"&&m==="POST"){
    check(typeof b.query==="string"&&b.query.trim().length>=2&&b.query.length<=400,"Enter a short search question.")
@@ -189,7 +189,8 @@ async function route(req,env){
    return json(await webSearch(b.query.trim(),env.TAVILY_API_KEY))
  }
  if(path.startsWith("friends/")){
-   const fields="a.id,a.username, EXISTS(SELECT 1 FROM bhshai.follows f WHERE f.fan=$1 AND f.creator=a.id)::int AS following, EXISTS(SELECT 1 FROM bhshai.follows f WHERE f.creator=$1 AND f.fan=a.id)::int AS follower"
+   const avatar="CASE WHEN a.avatar IS NOT NULL THEN COALESCE(a.photo_tag,a.id) END"
+   const fields="a.id,a.username,"+(q.get("kind")==="blocked"?"NULL":avatar)+" AS photo, EXISTS(SELECT 1 FROM bhshai.follows f WHERE f.fan=$1 AND f.creator=a.id)::int AS following, EXISTS(SELECT 1 FROM bhshai.follows f WHERE f.creator=$1 AND f.fan=a.id)::int AS follower"
    const allowed="a.id<>$1 AND NOT EXISTS(SELECT 1 FROM bhshai.blocks b WHERE (b.owner=$1 AND b.peer=a.id) OR (b.peer=$1 AND b.owner=a.id))"
    if(path==="friends/people"&&m==="GET"){
      const kind=q.get("kind"),term=(q.get("q")||"").trim().toLowerCase()
@@ -209,6 +210,11 @@ async function route(req,env){
    if(path==="friends/block"&&m==="DELETE"){
      await run("DELETE FROM bhshai.blocks WHERE owner=$1 AND peer=$2",owner,peer)
      return json({})
+   }
+   if(path==="friends/photo"&&m==="GET"){
+     const pic=await one("SELECT a.avatar FROM bhshai.accounts a WHERE a.id=$2 AND "+allowed+" AND "+avatar+"=$3",owner,peer,q.get("v")||"")
+     check(pic?.avatar,"No photo",404)
+     return new Response(Uint8Array.from(atob(pic.avatar),c=>c.charCodeAt(0)),{headers:{"content-type":"image/jpeg","cache-control":"private, no-store","x-content-type-options":"nosniff"}})
    }
    const person=await one("SELECT "+fields+" FROM bhshai.accounts a WHERE a.id=$2 AND "+allowed,owner,peer)
    check(person,"This account is unavailable.",404)
@@ -284,7 +290,7 @@ async function route(req,env){
    }
    check(m==="PUT"||m==="DELETE")
    if(m==="PUT")check(typeof b.photo==="string"&&b.photo.length<=360000&&/^\/9j\/[a-zA-Z0-9+/]+=*$/.test(b.photo),"Choose a smaller JPEG.")
-   await run("UPDATE bhshai.accounts SET avatar=$1 WHERE id=$2",m==="PUT"?b.photo:null,owner)
+   await run("UPDATE bhshai.accounts SET avatar=$1,photo_tag=$3 WHERE id=$2",m==="PUT"?b.photo:null,owner,m==="PUT"?id():null)
    return json({})
  }
  if(path==="capabilities")return json({pairs:[],ocr:[],chat:false,speech:false,processing:"android"})

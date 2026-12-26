@@ -15,7 +15,7 @@ const B = (a, label, ic = "", cls = "", value = "") =>
 const icon = (a, ic, label, value = "") =>
   `<button type="button" data-act="${a}" data-value="${esc(value)}" aria-label="${esc(label)}" title="${esc(label)}">${I(ic)}</button>`
 const submit = (s, ic = "arrow-right") => `<button class="primary">${s} ${I(ic)}</button>`
-const logo = '<div class="brand"><img alt="" src="icon.webp">BHSHAI <span>Connect</span></div>'
+const logo = '<div class="brand"><img alt="" src="icon.webp">BHSHAI</div>'
 const empty = (s, ic = "message-circle") => `<div class="empty">${I(ic)}<p>${esc(s)}</p></div>`
 const base = "https://vnbewutmzvillddbehyf.supabase.co/functions/v1/bhshai/v1/"
 const store = localStorage,
@@ -67,7 +67,7 @@ actions.close = () => sheet.close()
 actions.install = () =>
   pop(
     "Install BHSHAI",
-    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.5.0">Android APK ${I("download")}</a>`,
+    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.0">Android APK ${I("download")}</a>`,
   )
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]")
@@ -210,7 +210,7 @@ function auth(mode = "login", state = {}) {
       : finish
         ? "Choose your " + (reg ? "username and " : "") + "password."
         : "Verify your email to continue."
-  app.innerHTML = `<section class="login"><div class="splash"><div class="between">${logo} ${B("install", "Install", "download", "glass install")}</div><img class="planet" src="globe.svg" alt=""><h1 class="pitch">Many languages.<br>One conversation.</h1></div><div class="formpage"><form id="access" class="stack"><div><h1>${title}</h1><p>${esc(info)}</p></div>
+  app.innerHTML = `<section class="login"><div class="splash"><div class="between">${logo} ${B("install", "Install", "download", "glass install")}</div><h1 class="pitch">Speak freely.<br>Stay close.</h1></div><div class="formpage"><form id="access" class="stack"><div><h1>${title}</h1><p>${esc(info)}</p></div>
  ${login || (finish && reg) ? field("username", login ? "Username or email" : "Username", "text", "user-round", 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username" maxlength="254"') : ""}
  ${login || finish ? `<label>Password<span class="input">${I("lock-keyhole")}<input name="password" type="password" required minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="${login ? "current" : "new"}-password">${icon("showpass", "eye", "Show password")}</span></label>` : verify ? field("code", "Verification code", "text", "mail", 'autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"') : field("email", "Email address", "email", "mail", 'autocomplete="email" placeholder="you@example.com"')}
  ${login ? '<div class="between"><span></span>' + B("auth", "Forgot password?", "", "", "recover") + "</div>" : ""}<div class="error" role="alert"></div>
@@ -258,29 +258,39 @@ actions.reset = reset
 function shell(page, title, html, right = "", thread = false) {
   const stamp = change(page)
   const nav = Object.entries(tabs)
-    .map(([k, [i, n]]) => B("go", n, i, k === page ? "active" : "", k))
+    .map(([k, [i, n]]) => B("go", n, i, k === ({voice:"translate",history:"home",notifications:"home"}[page] || page) ? "active" : "", k))
     .join("")
-  app.innerHTML = `<section class="screen ${thread ? "thread" : ""}"><header class="bar">${title ? "<h1>" + esc(title) + "</h1>" : logo}<div class="row">${right}</div></header>${html}</section><nav class="nav" aria-label="Main">${nav}</nav>`
+  app.innerHTML = `<section class="screen ${page} ${thread ? "thread" : ""}"><header class="bar">${title ? "<h1>" + esc(title) + "</h1>" : logo}<div class="row">${right}</div></header>${html}</section><nav class="nav" aria-label="Main">${nav}</nav>`
   return stamp
 }
 function home() {
   const stamp = shell(
     "home",
     "",
-    `<div class="stack"><div class="break"><h2>Hello, ${esc(user.profile.name || user.username)}</h2><p>What would you like to do today?</p></div><div class="feature"><img src="globe.svg" alt=""><span class="tag">BHSHAI AI</span><h1>Ask in any<br>language.</h1>${B("go", "Start chatting", "sparkles", "primary", "ai")}</div><div class="tools">${[
-      ["translate", "languages", "Translate"],
-      ["voice", "audio-lines", "Voice translator"],
-      ["friends", "messages-square", "Friends"],
-      ["study", "graduation-cap", "Study support"],
-    ]
-      .map(
-        ([a, i, n]) => `<button data-act="go" data-value="${a}"><span class="badge">${I(i)}</span>${n}</button>`,
-      )
-      .join(
-        "",
-      )}</div><div class="between"><h3>Recent activity</h3>${B("go", "See all", "history", "", "history")}</div><div id="history" class="list"></div></div>`,
-    icon("alerts", "bell", "Notifications") + icon("go", "user-round", "Profile", "profile"),
+    `<div class="stack"><div class="feature"><h1>What’s on<br>your mind?</h1>${B("go", "Ask AI", "arrow-right", "primary", "ai")}</div>
+    <div class="tools">${[
+      ["go","friends","messages-square","Messages"],
+      ["people","search","user-plus","Add friends"],
+      ["go","voice","mic","Voice"],
+      ["go","history","history","History"],
+    ].map(([action,value,i,n]) => `<button data-act="${action}" data-value="${value}"><span class="badge">${I(i)}</span>${n}</button>`).join("")}</div>
+    <div class="between"><h3>Recent activity</h3>${B("go", "See all", "", "", "history")}</div><div id="history" class="list"></div>
+    <h3>Explore</h3><div class="list explore">${[
+      ["study","book-open","Study help"],["career","briefcase-business","Career planning"],["personal","heart","Personal guide"],
+    ].map(([a,i,n])=>`<button class="item" data-act="go" data-value="${a}"><span class="badge">${I(i)}</span><span class="grow">${n}</span>${I("chevron-right")}</button>`).join("")}</div></div>`,
+    icon("alerts", "bell", "Notifications") + `<button class="avatar" data-act="go" data-value="profile" aria-label="Profile">${esc((user.profile.name || user.username)[0].toUpperCase())}</button>`,
   )
+  if (user.photo) {
+    const avatar = $(".bar .avatar")
+    api("photo").then(blob => {
+      if (stamp !== epoch) return
+      const img = new Image(), url = URL.createObjectURL(blob)
+      img.onload = () => { avatar.replaceChildren(img); URL.revokeObjectURL(url) }
+      img.onerror = () => URL.revokeObjectURL(url)
+      img.alt = ""
+      img.src = url
+    }).catch(() => {})
+  }
   loadHistory(stamp, 3)
   const bell = $("[data-act=alerts]")
   const refresh = async () => {
@@ -316,7 +326,7 @@ async function loadHistory(stamp, limit = 30, more = false) {
           (h, i) =>
             `<div class="item"><button class="grow row" style="text-align:left;padding:0" data-act="entry" data-value="${i}"><span class="badge">${I({ chat: "sparkles", voice: "mic", text: "languages" }[h.kind] || "book-open")}</span><span class="grow">${esc(h.title.slice(0, 70))}<small>${esc(h.kind)} · ${new Date(h.updated).toLocaleDateString()}</small></span></button>${limit === 3 ? I("chevron-right") : icon("fav", "star", h.favorite ? "Unstar" : "Star", i) + icon("remove", "trash-2", "Delete", i)}</div>`,
         )
-        .join("") || empty("Your chats and translations will appear here.", "history")
+        .join("") || `<div class="item"><span class="badge">${I("history")}</span><span class="grow"><b>No activity yet</b><small>Your AI chats and translations will appear here.</small></span></div>`
     history.forEach((h, i) => {
       if (h.favorite) el.querySelectorAll("[data-act=fav]")[i]?.classList.add("active")
     })
@@ -361,11 +371,11 @@ function profile() {
   const stamp = shell(
     "profile",
     "My profile",
-    `<div class="stack"><div class="box row"><div id="avatar" class="avatar">${esc(user.username[0].toUpperCase())}</div><div class="grow break"><h3>@${esc(user.username)}</h3><small>${esc(user.email)}</small></div>${icon("picture", "camera", "Change photo")}<input type="file" accept="image/*" hidden id="picture"></div>
+    `<div class="stack"><div class="box row"><div id="avatar" class="avatar">${esc(user.username[0].toUpperCase())}</div><div class="grow break"><h3>${esc(user.profile.name || user.username)}</h3><small>@${esc(user.username)}</small><br><small>${esc(user.email)}</small></div>${icon("picture", "camera", "Change photo")}<input type="file" accept="image/*" hidden id="picture"></div>
  <small>Your photo is visible to signed-in people, including those who don’t follow you. Blocked accounts cannot see it.</small>
  ${user.photo ? '<button class="secondary" id="removePhoto">Remove photo</button>' : ""}
  <div class="tabs">${B("people", "Followers", "users", "", "followers")}${B("people", "Following", "users", "", "following")}</div>
- <form class="box stack" id="update">${["name", "location", "education", "institution", "interests", "goals"].map((k) => `<label>${k[0].toUpperCase() + k.slice(1)}<input name="${k}" maxlength="240" value="${esc(p[k])}"></label>`).join("")}${submit("Save profile", "check")}</form>
+ <details class="box"><summary>Edit profile</summary><form class="stack" id="update">${["name", "location", "education", "institution", "interests", "goals"].map((k) => `<label>${k[0].toUpperCase() + k.slice(1)}<input name="${k}" maxlength="240" value="${esc(p[k])}"></label>`).join("")}${submit("Save profile", "check")}</form></details>
  ${B("go", "Activity history", "history", "box", "history")}${B("people", "Blocked accounts", "shield-check", "box", "blocked")}${B("install", "Install BHSHAI", "download", "box install")}${B("export", "Export account", "download", "box")}${B("logout", "Sign out", "log-out", "danger")}</div>`,
   )
   if (user.photo)
@@ -608,7 +618,7 @@ async function translate(text, from, to) {
 function translator(voice = false, d = {}) {
   const stamp = shell(
     voice ? "voice" : "translate",
-    voice ? "Voice translator" : "Translate",
+    "Translate",
     `<div class="stack"><div class="tabs">${B("go", "Text", "languages", !voice ? "active" : "", "translate")}${B("go", "Voice", "mic", voice ? "active" : "", "voice")}</div>
  <form id="tr" class="stack"><div class="row"><select id="from" aria-label="From">${opts(d.source, "Auto-detect")}</select>${icon("swap", "arrow-right-left", "Swap languages")}<select id="to" aria-label="To">${opts(d.target || pref("to") || "hi")}</select></div>
  ${voice ? `<section class="record stack">${B("record", "", "mic", "speech")}<p id="recordStatus">Tap to record up to 12 seconds</p></section>` : ""}
@@ -770,16 +780,16 @@ function friends(kind = "inbox", query = "") {
   const stamp = shell(
     "friends",
     "Friends",
-    `<div class="stack">${reading()}<div class="tabs">${[
-      ["inbox", "Chats"],
-      ["search", "Find"],
+    `<div class="stack"><div class="tabs">${[
+      ["inbox", "Messages"],
       ["followers", "Followers"],
       ["following", "Following"],
     ]
       .map(([k, n]) => B("people", n, "", k === kind ? "active" : "", k))
       .join("")}</div>
+ ${kind === "inbox" ? reading() : ""}
  ${kind === "search" ? `<form id="find" class="row"><input class="grow" name="q" placeholder="Search by username" aria-label="Username" value="${esc(query)}" minlength="2" required>${submit("Find", "search")}</form>` : kind === "blocked" ? "<h3>Blocked accounts</h3>" : ""}<div id="people" class="list"></div></div>`,
-    icon("people", "user-plus", "Add friends", "search"),
+    B("people", "Add friends", "plus", "secondary add", "search"),
   )
   const list = $("#people")
   let timer,
@@ -789,7 +799,7 @@ function friends(kind = "inbox", query = "") {
     clearTimeout(timer)
     if (epoch !== stamp) return
     if (kind === "search" && !query) {
-      list.innerHTML = empty("Type at least two characters to find a friend.", "search")
+      list.innerHTML = `<div class="empty">${I("users")}<h3>Find your friends</h3><p>Enter at least two characters of a username. Follow each other to make voice calls.</p><b>Your username is @${esc(user.username)}</b></div>`
       return
     }
     try {
@@ -868,6 +878,7 @@ function thread(uid) {
     button = $("#send button"),
     dial = $("[data-act=call]"),
     head = $(".bar h1")
+  head.before($(".bar [data-value=friends]"))
   head.innerHTML = '<span class="avatar"></span><span class="who"></span>'
   let person,
     timer,
@@ -962,6 +973,8 @@ actions.go = (page) =>
     friends,
     profile,
     history: library,
+    career: () => { chat = null; ai("Help me plan a career in ") },
+    personal: () => { chat = null; ai("Help me set a goal for ") },
     study: () => {
       chat = null
       ai("Create a study plan for ")

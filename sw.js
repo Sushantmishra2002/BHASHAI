@@ -1,5 +1,5 @@
 // Cache only the public app shell. Never cache account or provider requests.
-const name = "bhshai-shell-3"
+const name = "bhshai-shell-4"
 const shell = [
   "./",
   "index.html",
@@ -14,7 +14,7 @@ const shell = [
   "apple-touch-icon.png",
   "icon-192.png",
   "icon.webp",
-  "globe.svg",
+  "horizon.svg",
 ]
 const urls = shell.map((path) => new URL(path, self.registration.scope).href)
 self.addEventListener("install", (e) =>

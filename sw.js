@@ -1,5 +1,5 @@
 // Cache only the public app shell. Never cache account or provider requests.
-const name = "bhshai-shell-4"
+const name = "bhshai-shell-5"
 const shell = [
   "./",
   "index.html",
@@ -11,9 +11,9 @@ const shell = [
   "icons.js",
   "languages.tsv",
   "manifest.webmanifest",
-  "apple-touch-icon.png",
-  "icon-192.png",
-  "icon.webp",
+  "apple-touch-icon.png?v=361",
+  "icon-192.png?v=361",
+  "icon.webp?v=361",
   "horizon.svg",
 ]
 const urls = shell.map((path) => new URL(path, self.registration.scope).href)
@@ -58,7 +58,7 @@ const windowsInScope = async () => (await self.clients.matchAll({type:"window",i
 self.addEventListener("push", e => e.waitUntil((async () => {
   await self.registration.showNotification("Incoming BHSHAI call", {
     body: "Tap to check the call and answer if it’s still ringing.",
-    icon: "icon-192.png", tag: "bhshai-call", renotify: true,
+    icon: "icon-192.png?v=361", tag: "bhshai-call", renotify: true,
   })
   for (const w of await windowsInScope()) w.postMessage("call")
 })()))

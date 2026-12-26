@@ -1,5 +1,5 @@
 // Cache only the public app shell. Never cache account or provider requests.
-const name = "bhshai-shell-5"
+const name = "bhshai-shell-6"
 const shell = [
   "./",
   "index.html",
@@ -11,10 +11,12 @@ const shell = [
   "icons.js",
   "languages.tsv",
   "manifest.webmanifest",
-  "apple-touch-icon.png?v=361",
-  "icon-192.png?v=361",
-  "icon.webp?v=361",
+  "apple-touch-icon.png?v=362",
+  "icon-192.png?v=362",
+  "icon.webp?v=362",
   "horizon.svg",
+  "intro.webp",
+  "launch.js",
 ]
 const urls = shell.map((path) => new URL(path, self.registration.scope).href)
 self.addEventListener("install", (e) =>
@@ -58,7 +60,7 @@ const windowsInScope = async () => (await self.clients.matchAll({type:"window",i
 self.addEventListener("push", e => e.waitUntil((async () => {
   await self.registration.showNotification("Incoming BHSHAI call", {
     body: "Tap to check the call and answer if it’s still ringing.",
-    icon: "icon-192.png?v=361", tag: "bhshai-call", renotify: true,
+    icon: "icon-192.png?v=362", tag: "bhshai-call", renotify: true,
   })
   for (const w of await windowsInScope()) w.postMessage("call")
 })()))
@@ -67,7 +69,7 @@ self.addEventListener("notificationclick", e => {
   e.notification.close()
   e.waitUntil((async () => {
     const [w] = await windowsInScope()
-    if (!w) return self.clients.openWindow(self.registration.scope)
+    if (!w) return self.clients.openWindow(self.registration.scope + "#incoming")
     await w.focus()
     w.postMessage("call")
   })())

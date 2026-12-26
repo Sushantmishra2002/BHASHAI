@@ -63,8 +63,14 @@ open class AudioPeer(private val app:Application,private val changed:(String)->U
     private val rate=VoiceFrames.rate
     private val bytes=VoiceFrames.samples*2
     private fun failure(){if(!closed)changed("failed")}
+    // Audio drivers may block while switching away from the ring stream. Serialize device
+    // setup with release on worker threads, even if the user hangs up during setup.
+    private val devices=Any()
+    open suspend fun open()=withContext(Dispatchers.IO){
+        synchronized(devices){check(!closed);openDevices()}
+    }
     @Suppress("MissingPermission")
-    open suspend fun open(){
+    private fun openDevices(){
         val format=AudioFormat.ENCODING_PCM_16BIT
         val size=maxOf(bytes*2,AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,format))
         for(src in listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION,MediaRecorder.AudioSource.MIC)){
@@ -81,6 +87,9 @@ open class AudioPeer(private val app:Application,private val changed:(String)->U
             .setTransferMode(AudioTrack.MODE_STREAM).build()
         check(output?.state==AudioTrack.STATE_INITIALIZED)
     }
+    suspend fun startAudio(id:String,caller:Boolean,params:JSONObject)=withContext(Dispatchers.IO){
+        synchronized(devices){check(!closed);connect(id,caller,params)}
+    }
     open fun connect(id:String,caller:Boolean,params:JSONObject){
         val key=SecretKeySpec(Base64.decode(params.getString("secret"),Base64.NO_WRAP),"AES")
         val topic="realtime:voice-"+id
@@ -89,6 +98,7 @@ open class AudioPeer(private val app:Application,private val changed:(String)->U
         val out=checkNotNull(output)
         val input=checkNotNull(recorder)
         // Do not capture any audio while waiting for the other person to answer.
+        check(!closed)
         input.startRecording()
         check(input.recordingState==AudioRecord.RECORDSTATE_RECORDING)
         out.play()
@@ -162,11 +172,13 @@ open class AudioPeer(private val app:Application,private val changed:(String)->U
     fun mute(value:Boolean){muted=value}
     fun dispose(){
         closed=true;scope.cancel()
-        socket?.cancel();queue.clear()
-        val input=recorder;val out=output;val aec=effect
         Thread{
-            runCatching{input?.stop()};runCatching{out?.stop()}
-            runCatching{aec?.release()};runCatching{input?.release()};runCatching{out?.release()}
+            synchronized(devices){
+                socket?.cancel();queue.clear()
+                val input=recorder;val out=output;val aec=effect
+                runCatching{input?.stop()};runCatching{out?.stop()}
+                runCatching{aec?.release()};runCatching{input?.release()};runCatching{out?.release()}
+            }
         }.start()
     }
     companion object {

@@ -23,6 +23,7 @@ import okhttp3.*
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+const val OPEN_CALL="local.bhashai.OPEN_CALL"
 fun callTopic(topic:String)=topic.matches(Regex("ring-[a-f0-9]{64}"))
 fun ringTime(r:JSONObject)=if(r.str("state")=="ringing"&&r.str("id").isNotBlank())
     r.optLong("remaining").coerceIn(0L,45000L) else 0L
@@ -36,11 +37,11 @@ class CallAlerts:Service(){
         private fun prefs(c:Context)=c.getSharedPreferences("call-alerts",0)
         // Keep the invitation dismissed even after process death before the network response.
         fun consume(c:Context,id:String){
-            if(id.isNotEmpty()&&!handled(c,id))prefs(c).edit().putString("handled",id).commit()
+            runCatching{if(id.isNotEmpty()&&!handled(c,id))prefs(c).edit().putString("handled",id).commit()}
         }
         fun handled(c:Context,id:String)=id.isNotBlank()&&prefs(c).getString("handled",null)==id
         fun enabled(c:Context,id:String)=id.isNotEmpty()&&prefs(c).getString("owner",null)==id
-        fun clear(c:Context){c.getSystemService(NotificationManager::class.java).cancel(RINGING)}
+        fun clear(c:Context){runCatching{c.getSystemService(NotificationManager::class.java).cancel(RINGING)}}
         fun disable(c:Context){
             prefs(c).edit().remove("owner").apply()
             clear(c);c.stopService(Intent(c,CallAlerts::class.java))
@@ -58,7 +59,7 @@ class CallAlerts:Service(){
     private var job:Job?=null
     private var current=""
     private var pending=false
-    private fun open()=PendingIntent.getActivity(this,41,Intent(this,MainActivity::class.java)
+    private fun open()=PendingIntent.getActivity(this,41,Intent(this,MainActivity::class.java).setAction(OPEN_CALL)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{

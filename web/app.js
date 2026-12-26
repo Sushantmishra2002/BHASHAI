@@ -15,7 +15,7 @@ const B = (a, label, ic = "", cls = "", value = "") =>
 const icon = (a, ic, label, value = "") =>
   `<button type="button" data-act="${a}" data-value="${esc(value)}" aria-label="${esc(label)}" title="${esc(label)}">${I(ic)}</button>`
 const submit = (s, ic = "arrow-right") => `<button class="primary">${s} ${I(ic)}</button>`
-const logo = '<div class="brand"><img alt="" src="icon.webp">BHSHAI</div>'
+const logo = '<div class="brand"><img alt="" src="icon.webp?v=362">BHSHAI</div>'
 const empty = (s, ic = "message-circle") => `<div class="empty">${I(ic)}<p>${esc(s)}</p></div>`
 const base = "https://vnbewutmzvillddbehyf.supabase.co/functions/v1/bhshai/v1/"
 const store = localStorage,
@@ -67,7 +67,7 @@ actions.close = () => sheet.close()
 actions.install = () =>
   pop(
     "Install BHSHAI",
-    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.0">Android APK ${I("download")}</a>`,
+    `<p>On iPhone, open this page in Safari. Tap ${I("share")} <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.</p><p>Open the new icon and sign in. You can use your Android account.</p><a class="action" href="https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.2">Android APK ${I("download")}</a>`,
   )
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]")
@@ -471,7 +471,7 @@ function ai(seed = "") {
             `<div class="bubble ${t.role === "user" ? "mine" : "answer"}"><div dir="auto">${esc(t.content)}</div>${t.role === "assistant" ? `<div class="actions">${icon("copy", "copy", "Copy reply", i)}${icon("play", "volume-2", "Read aloud", i)}</div>` : ""}</div>`,
         )
         .join("") ||
-      `<section class="chatintro stack"><img src="icon.webp" alt=""><h2>What’s on your mind?</h2><p>Ask a question or attach a photo, PDF, DOCX or text file.</p>${["Help me practise a new language", "Make a study plan for my exam", "Explore career paths with me"].map((x) => B("prompt", x, "sparkles", "box", x)).join("")}</section>`
+      `<section class="chatintro stack"><img src="icon.webp?v=362" alt=""><h2>What’s on your mind?</h2><p>Ask a question or attach a photo, PDF, DOCX or text file.</p>${["Help me practise a new language", "Make a study plan for my exam", "Explore career paths with me"].map((x) => B("prompt", x, "sparkles", "box", x)).join("")}</section>`
     if (c.busy) area.insertAdjacentHTML("beforeend", "<p>Thinking…</p>")
     area.scrollTop = area.scrollHeight
     ask.querySelector("button.round").disabled = !!c.busy

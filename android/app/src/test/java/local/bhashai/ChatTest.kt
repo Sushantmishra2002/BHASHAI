@@ -175,8 +175,14 @@ class TabsTest {
             }
             a.setContent{m.Root()}
             shot("01-splash")
-            main.idleFor(Duration.ofMillis(5000))
+            fun splashVisible()=walk(findOwner(v)!!.rootSemanticsNode).any{node->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("BHASHA AI")==true
+            }
+            main.idleFor(Duration.ofMillis(4200))
+            assertTrue(splashVisible())
+            main.idleFor(Duration.ofMillis(450))
             shot("02-welcome")
+            assertFalse(splashVisible())
             m.stage.value="auth";shot("04-sign-in")
             click("Sign up");assertEquals("register",m.authAction);shot("04b-register")
             click("Log in");assertEquals("login",m.authAction)

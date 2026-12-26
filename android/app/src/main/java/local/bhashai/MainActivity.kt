@@ -1,6 +1,7 @@
 package local.bhashai
 
 import android.app.*
+import androidx.compose.ui.input.pointer.pointerInput
 import android.content.*
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -33,9 +34,23 @@ import org.json.*
 
 class MainActivity:ComponentActivity(){
     private val model:Model by viewModels()
+    private var launch by mutableIntStateOf(0)
+    private var left=false
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent.action==OPEN_CALL){left=false;launch=-1}
+    }
+    override fun onUserLeaveHint(){super.onUserLeaveHint();left=model.calls.active==null}
+    override fun onRestart(){
+        super.onRestart()
+        if(left&&model.calls.active==null)launch=launch.coerceAtLeast(0)+1
+        left=false
+    }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState);enableEdgeToEdge()
-        setContent{model.Root()}
+        if(intent?.action==OPEN_CALL||savedInstanceState!=null)launch=-1
+        setContent{model.Root(launch)}
     }
     override fun onStart(){super.onStart();CallAlerts.visible=true;CallAlerts.clear(this)}
     override fun onStop(){CallAlerts.visible=false;model.pause();super.onStop()}
@@ -106,17 +121,24 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
     }
 }
 @Composable fun Preloader(){
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),contentAlignment=Alignment.Center){
-        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)){
-            Logo(86.dp)
-            Text("SAMVAAD",fontSize=24.sp,letterSpacing=4.sp,fontWeight=FontWeight.Bold)
-        }
-    }
+    Image(painterResource(R.drawable.intro),"BHASHA AI",
+        Modifier.fillMaxSize().background(Color(0xff172940))
+            .pointerInput(Unit){awaitPointerEventScope{while(true)awaitPointerEvent().changes.forEach{it.consume()}}},
+        contentScale=androidx.compose.ui.layout.ContentScale.Fit)
 }
 @Composable fun Body(content:@Composable ColumnScope.()->Unit){
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content=content)
 }
-@Composable fun Model.Root(){
+@Composable fun Model.Root(launch:Int=0){
+    val call=calls.active
+    var opening by remember(launch){mutableStateOf(launch>=0&&call==null)}
+    DisposableEffect(launch,call){
+        val handler=android.os.Handler(android.os.Looper.getMainLooper())
+        val done=Runnable{opening=false}
+        if(opening&&call==null)handler.postDelayed(done,5000L)
+        else opening=false
+        onDispose{handler.removeCallbacks(done)}
+    }
     val state by stage.collectAsState()
     val dark=when(prefs.str("theme")){"Dark"->true;"Light"->false;else->isSystemInDarkTheme()}
     val palette=if(dark)darkColorScheme(
@@ -159,10 +181,13 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
                         }
                     }
                 }
+                if(call==null){
+                    if(opening)Preloader()
+                    else if(state=="splash")CircularProgressIndicator(Modifier.align(Alignment.Center))
+                }
+                if(state=="main"&&!guest&&link!=null)CallOverlay()
+                }
             }
-                androidx.compose.animation.AnimatedVisibility(visible=state=="splash",exit=androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(280))){Preloader()}
-            }
-            if(state=="main"&&!guest&&link!=null)CallOverlay()
             consent?.let{run->
                 AlertDialog(onDismissRequest={consent=null},title={Text("Use free online tools?")},text={
                     Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){

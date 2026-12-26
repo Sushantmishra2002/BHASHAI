@@ -1,3 +1,5 @@
+local.bhashai.AnswerTest
+  PASS androidAnswerButtonConnectsBothSidesAndEndsOnce
 local.bhashai.ChatTest
   PASS approvalBeforeNetwork
   PASS messagesContainEveryPage
@@ -50,4 +52,4 @@ local.bhashai.SocialTest
   PASS authenticatedSessionsOnly
 local.bhashai.TabsTest
   PASS allTabs
-44 tests passed
+45 tests passed

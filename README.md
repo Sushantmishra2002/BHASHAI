@@ -1,8 +1,8 @@
-# BHSHAI Connect for Android and iPhone · 3.6.0
+# BHSHAI Connect for Android and iPhone · 3.6.2
 
 BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. Each app connects to Supabase for verified accounts, history, friends and live search.
 
-[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.2) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
   <img src="cloud/checks/screens/home-360.webp" width="23%" alt="Home and quick actions">
@@ -55,7 +55,7 @@ For a web deployment, publish only the contents of `web/` at a secure origin. Se
 
 ## Install and sign in on Android
 
-Download BHSHAI-Connect.apk completely (60,242,667 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 16. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1, 3.4.0, 3.4.1 and 3.5.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (60,314,470 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 18. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1, 3.4.0, 3.4.1, 3.5.0, 3.6.0 and 3.6.1. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 
@@ -85,6 +85,8 @@ The original stays in the conversation. Tap **Show original** or **Show translat
 <p><img src="cloud/checks/screens/09c-translated.png" width="28%" alt="A translated Hindi message in a conversation"><img src="cloud/checks/screens/09d-original.png" width="28%" alt="The original Japanese message in the same conversation"></p>
 
 ## Voice calls
+
+Opening BHSHAI shows the new launch artwork for five seconds. Incoming call notifications bypass the launch screen. Android stops its ring tone before opening the microphone, waits for the permission result and a resumed activity, and accepts each invitation once. Audio device setup runs off the UI thread. If the system refuses the microphone service, keep the app open during the call.
 
 1. Both people should update BHSHAI Connect and follow each other. Enable incoming call alerts on each phone if you want calls while the app is closed. The app checks for invitations on every signed-in screen while visible.
 2. Open a conversation, tap the phone icon beside the friend's name, then grant microphone access. The other person can answer or decline. An invitation expires after 45 seconds.

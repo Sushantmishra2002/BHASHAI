@@ -128,7 +128,7 @@ class VoiceCalls(private val app:Application,private val scope:CoroutineScope,
                 s.status="Connecting audio…"
                 val route=CallRoute(app){scope.launch{finish(s,"Audio interrupted")}}
                 s.route=route;route.open()
-                checkNotNull(s.audio).connect(s.id,!s.incoming,r)
+                checkNotNull(s.audio).startAudio(s.id,!s.incoming,r)
             }
             delay(if(s.connected)3000 else 1000)
         }

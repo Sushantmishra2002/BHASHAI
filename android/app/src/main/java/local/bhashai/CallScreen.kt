@@ -1,7 +1,10 @@
 package local.bhashai
 
 import android.Manifest
-import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.flow.first
 import android.media.*
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,8 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
@@ -37,7 +38,7 @@ import java.util.Locale
     }
 }
 
-@Composable fun Model.CallOverlay(){
+@Composable fun Model.CallOverlay(calls:VoiceCalls=this.calls){
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val session=link?:return
     LaunchedEffect(session,lifecycle){
@@ -53,28 +54,28 @@ import java.util.Locale
         return
     }
     key(s){
+        // Only the active invitation can use a permission result, including after rotation.
+        var answering by rememberSaveable(s.id){mutableStateOf(false)}
+        var granted by rememberSaveable(s.id){mutableStateOf(false)}
         val mic=rememberLauncherForActivityResult(RequestPermission()){ok->
-            if(ok&&session===link)calls.answer(s)
+            if(ok&&session===link&&answering)granted=true
             else calls.finish(s,"Microphone permission is needed to answer.")
         }
-        var foreground by remember{mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))}
-        DisposableEffect(lifecycle){
-            val observer=LifecycleEventObserver{_,_->foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)}
-            lifecycle.addObserver(observer)
-            onDispose{lifecycle.removeObserver(observer)}
+        val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+        if(s.waiting&&!answering&&!recording&&lifecycleState.isAtLeast(Lifecycle.State.STARTED)){
+            IncomingTone(app)
         }
-        if(s.waiting&&foreground)DisposableEffect(s){
-            val ring=runCatching{
-                if(app.getSystemService(AudioManager::class.java).ringerMode!=AudioManager.RINGER_MODE_NORMAL||recording)null
-                else RingtoneManager.getRingtone(app,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))?.apply{
-                    audioAttributes=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build()
-                    isLooping=true;play()
-                }
-            }.getOrNull()
-            onDispose{runCatching{ring?.stop()}}
+        LaunchedEffect(granted){
+            if(!granted)return@LaunchedEffect
+            lifecycle.currentStateFlow.first{it.isAtLeast(Lifecycle.State.RESUMED)}
+            if(session===link&&!recording)calls.answer(s)
+            else calls.finish(s,"Cannot answer while the microphone is in use.")
         }
-        Dialog(onDismissRequest={},properties=DialogProperties(dismissOnBackPress=false,dismissOnClickOutside=false)){
-            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.surface){
+        BackHandler{}
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.48f))
+            .clickable(remember{MutableInteractionSource()},indication=null){}
+            .safeDrawingPadding().padding(20.dp),contentAlignment=Alignment.Center){
+            Surface(modifier=Modifier.widthIn(max=400.dp),shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.surface){
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
                     Note("BHSHAI   •   Voice call")
@@ -93,12 +94,14 @@ import java.util.Locale
                     if(s.waiting){
                         if(recording)Note("Stop voice recording before answering.")
                         Button({
-                            CallAlerts.consume(app,s.id)
-                            if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)calls.answer(s)
-                            else mic.launch(Manifest.permission.RECORD_AUDIO)
-                        },Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=!recording){
+                            if(!answering&&s.waiting){
+                                answering=true
+                                try{mic.launch(Manifest.permission.RECORD_AUDIO)}
+                                catch(_:RuntimeException){calls.finish(s,"Could not request microphone permission.")}
+                            }
+                        },Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=!recording&&!answering){
                             Icon(painterResource(R.drawable.ic_voice_call),null)
-                            Text("  Answer")
+                            Text(if(answering)"  Answering…" else "  Answer")
                         }
                     }
                     Button({calls.finish(s)},Modifier.fillMaxWidth().heightIn(min=50.dp),
@@ -107,6 +110,31 @@ import java.util.Locale
                     }
                 }
             }
+        }
+    }
+}
+
+// Keep short ring pulses on the ring stream. Dispose before opening the capture device.
+// No looping system media player or second Android window survives the answer action.
+@Composable private fun IncomingTone(app:android.app.Application){
+    val tone=remember{mutableStateOf<ToneGenerator?>(null)}
+    DisposableEffect(Unit){
+        onDispose{
+            val t=tone.value
+            runCatching{t?.stopTone()}
+            runCatching{t?.release()}
+        }
+    }
+    LaunchedEffect(Unit){
+        val manager=app.getSystemService(AudioManager::class.java)
+        while(true){
+            runCatching{
+                if(manager.ringerMode==AudioManager.RINGER_MODE_NORMAL){
+                    val t=tone.value?:ToneGenerator(AudioManager.STREAM_RING,70).also{tone.value=it}
+                    t.startTone(ToneGenerator.TONE_SUP_RINGTONE,900)
+                }
+            }
+            delay(2600)
         }
     }
 }

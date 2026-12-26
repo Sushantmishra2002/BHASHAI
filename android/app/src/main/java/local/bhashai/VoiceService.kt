@@ -22,14 +22,16 @@ class VoiceService:Service(){
             app.stopService(Intent(app,VoiceService::class.java))
         }
     }
+    private var owner:(()->Unit)?=null
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         if(intent?.action=="end"||hangup==null){hangup?.invoke();stopSelf();return START_NOT_STICKY}
+        owner=hangup
         try{
             val manager=getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel("voice","Voice calls",NotificationManager.IMPORTANCE_LOW))
             val opts=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val open=PendingIntent.getActivity(this,5,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),opts)
+            val open=PendingIntent.getActivity(this,5,Intent(this,MainActivity::class.java).setAction(OPEN_CALL).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),opts)
             val stop=PendingIntent.getService(this,6,Intent(this,VoiceService::class.java).setAction("end"),opts)
             val n=Notification.Builder(this,"voice").setSmallIcon(R.drawable.ic_voice_call)
                 .setCategory(Notification.CATEGORY_CALL).setContentTitle("BHSHAI voice call")
@@ -37,10 +39,15 @@ class VoiceService:Service(){
                 .addAction(Notification.Action.Builder(null,"End call",stop).build()).build()
             if(Build.VERSION.SDK_INT>=30)startForeground(33,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(33,n)
-        }catch(_:RuntimeException){hangup?.invoke();stopSelf()}
+        }catch(_:RuntimeException){
+            // A rejected background service must not tear down an on-screen conversation.
+            owner=null
+            if(!CallAlerts.visible)hangup?.invoke()
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
-    override fun onDestroy(){hangup?.invoke();super.onDestroy()}
+    override fun onDestroy(){if(owner===hangup)owner?.invoke();super.onDestroy()}
 }
 
 @Suppress("DEPRECATION")

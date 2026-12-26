@@ -68,7 +68,7 @@ open class Link {
     open fun bytes(path:String,method:String="GET",json:JSONObject?=null):ByteArray {
         require(path.isNotEmpty()&&!path.contains("..")&&!path.startsWith("/"))
         val body=if(json!=null||method in listOf("POST","PUT"))(json?:obj()).toString().toRequestBody("application/json".toMediaType()) else null
-        val request=Request.Builder().url(HOST+"/v1/"+path).method(method,body).header("User-Agent","BHSHAI/3.6.0 (Android)").apply{
+        val request=Request.Builder().url(HOST+"/v1/"+path).method(method,body).header("User-Agent","BHSHAI/3.6.2 (Android)").apply{
             if(token.isNotEmpty())header("Authorization","Bearer $token")
         }.build()
         client.newCall(request).apply{if(path.startsWith("calls/"))timeout().timeout(10,TimeUnit.SECONDS)}.execute().use{r->

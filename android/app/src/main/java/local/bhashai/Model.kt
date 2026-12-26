@@ -61,7 +61,7 @@ class Model(val app:Application):AndroidViewModel(app) {
     var useMT by mutableStateOf(app.getSharedPreferences("models",0).getBoolean("mt",false))
     var packVersion by mutableIntStateOf(0)
     var id by mutableStateOf("")
-    var link:Link?=null
+    var link by mutableStateOf<Link?>(null)
     var profile by mutableStateOf(obj())
     var prefs by mutableStateOf(obj())
     var photo by mutableStateOf<Bitmap?>(null)
@@ -254,7 +254,13 @@ class Model(val app:Application):AndroidViewModel(app) {
                 shelf.put(Snapshot(owner,"file"))
             }else{shelf.put(Snapshot(owner,sealed));cacheFile().delete()}}
     }
-    fun pause(){if(id!="" && stage.value=="main")viewModelScope.launch{saveLocal()}}
+    fun pause(){
+        if(id!="" && stage.value=="main")viewModelScope.launch{
+            try{saveLocal()}
+            catch(e:CancellationException){throw e}
+            catch(_:Exception){notice="Could not save on this device."}
+        }
+    }
     suspend fun refresh(full:Boolean=false){
         if(guest){
             photo=if(avatar=="")null else android.util.Base64.decode(avatar,0).let{BitmapFactory.decodeByteArray(it,0,it.size)}

@@ -89,3 +89,9 @@ BHSHAI Connect 3.6.0 · 26 December 2026
 Chromium layout tests using fixture accounts covered login, sign-up, Home, search, inbox, conversation, AI, text, voice and profile at 320, 390 and 1280 CSS pixels, including dark mode at 390. No horizontal document overflow or page errors were reported.
 The deployed GitHub Pages shell, stylesheet, script, manifest, icon and home artwork matched source. Public full-file and cross-part byte-range downloads matched the signed test APK. Its signing certificate matches 3.5.0.
 This release changes presentation and navigation. No physical device call test was performed.
+
+BHSHAI Connect 3.6.2 · 26 December 2026
+45 Android tests passed. The Robolectric test tapped Answer twice, verified a single accept, connected two simulated endpoints, muted the receiver and hung up. The test replaces device audio and the signaling API.
+The Android launch test checked that the new splash was visible at 4.7 seconds and gone by 5.65 seconds. Chromium verified the splash and app screens at 320, 390 and 1280 CSS pixels including dark mode at 390.
+A 440 Hz test tone crossed the live Supabase Realtime relay in both directions between web/relay.js and the compiled Kotlin VoiceFrames receiver, then between two Kotlin VoiceFrames instances. Chromium supplied the WebSocket transport. No physical handset, microphone, mobile audio driver or crash log was available.
+GitHub Pages served the updated shell and artwork. The public download matched the signed build byte for byte (60,314,470 bytes). A 206 range request crossing a stored part boundary also matched. The signing certificate matches the previous build.

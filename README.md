@@ -1,15 +1,23 @@
-# BHSHAI Connect for Android and iPhone · 3.5.0
+# BHSHAI Connect for Android and iPhone · 3.6.0
 
 BHSHAI Connect combines multilingual AI chat, text and voice translation, document questions and direct messaging with optional automatic translation and one-to-one voice calls. Each app connects to Supabase for verified accounts, history, friends and live search.
 
-[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.5.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
+[Open on iPhone or web](https://sushantmishra2002.github.io/BHASHAI/) · [Download the Android APK](https://vnbewutmzvillddbehyf.supabase.co/functions/v1/download/BHSHAI-Connect.apk?v=3.6.0) · [Build instructions](#build-and-verify) · [Public download service](cloud/DOWNLOAD.md)
 
 <p>
-  <img src="cloud/checks/screens/web-login.webp" width="22%" alt="Sign in on the web">
-  <img src="cloud/checks/screens/home-340.webp" width="22%" alt="Android Home with notification bell">
-  <img src="cloud/checks/screens/notifications.webp" width="22%" alt="Missed call, message and follower alerts">
-  <img src="cloud/checks/screens/11-profile.png" width="22%" alt="Profile">
+  <img src="cloud/checks/screens/home-360.webp" width="23%" alt="Home and quick actions">
+  <img src="cloud/checks/screens/09b-find.png" width="23%" alt="Friends and search">
+  <img src="cloud/checks/screens/voice-360.webp" width="23%" alt="Voice translation">
+  <img src="cloud/checks/screens/home-dark.webp" width="23%" alt="Home in dark mode">
 </p>
+
+## Getting around
+
+- **Home** has shortcuts to Messages, Add friends, Voice and History. Tap the bell for notifications or your avatar for Profile.
+- **AI Chat** opens your assistant. Tap the heading on Android to change the answer language and chat options.
+- **Translate** has Text and Voice modes. On Android, expand Voice settings for playback speed, speech recognition and two-person conversation.
+- **Friends** groups messages, followers and following. Tap Add friends to search. Direct conversations use the full screen. On Android, the three-dot menu contains additional actions such as blocking.
+- **Profile** groups account actions and settings. On Android, use Language, appearance & voice to choose the theme. The web app follows the device theme.
 
 ## iPhone and web
 
@@ -47,7 +55,7 @@ For a web deployment, publish only the contents of `web/` at a secure origin. Se
 
 ## Install and sign in on Android
 
-Download BHSHAI-Connect.apk completely (60,430,427 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 15. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1, 3.4.0 and 3.4.1. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
+Download BHSHAI-Connect.apk completely (60,242,667 bytes). Android 9 or later on a 64-bit ARM phone is required. Check the size and the SHA-256 hash in cloud/checks before installing. Keep Play Protect enabled. The app called BHSHAI Connect uses package app.bhshai.connect and version code 16. This is a signed debug test build. This build uses the same signing certificate as BHSHAI Connect 3.2.0, 3.3.0, 3.3.1, 3.4.0, 3.4.1 and 3.5.0. Install the update on both phones for voice calls. The older BHSHAI package remains separate. Tap Open after installation and use the Connect icon thereafter.
 
 Keep the old installation until you check your data. If you signed up on the 3.1 Supabase service, tap Log in with those credentials. You will need to sign in once on the new installation. Accounts on older servers and phone-only data do not move automatically. Export phone history before you remove an older installation.
 

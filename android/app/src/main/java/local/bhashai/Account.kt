@@ -61,7 +61,7 @@ fun validHandle(s:String)=s.matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}"))&&
             Title(when{login->"Welcome back";verified&&creating->"Choose your username";verified->"Set a new password";waiting->"Check your email";creating->"Create an account";else->"Reset password"})
             if(!login&&!verified){
                 if(!waiting){
-                    Note(if(creating)"Verify your email to get started. Already registered? Sign in instead." else "Enter the email you registered with.")
+                    Note(if(creating)"Verify your email to get started." else "Enter the email you registered with.")
                     OutlinedTextField(email,{email=it.take(254)},Modifier.fillMaxWidth(),enabled=busy=="",label={Text("Email address")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),singleLine=true,shape=RoundedCornerShape(16.dp))
                     Note("Droom Dazlean Solutions delivers the email and receives your address and code.")
                     Act(if(seconds>0)"Send again in "+seconds+"s" else "Send code",true,seconds==0&&android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()){request()}
@@ -95,9 +95,8 @@ fun validHandle(s:String)=s.matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}"))&&
                 else Act("Verify a different email"){back()}
             }
         }
-        if(login)TextButton({change("register")},Modifier.fillMaxWidth()){Text("New here? Create an account",fontWeight=FontWeight.Bold)}
-        else Act("Back to login"){change("login")}
+        if(!login&&(!creating||waiting||verified))Act("Back to login"){change("login")}
         if(!waiting&&!verified)Choose("App language",ui){setLanguage(it)}
-        Note("You’ll stay signed in on this device. Sign out from Profile on a shared phone.")
+        Note("On a shared phone, sign out from Profile when you finish.")
     }
 }

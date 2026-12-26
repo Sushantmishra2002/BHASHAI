@@ -40,16 +40,12 @@ class MainActivity:ComponentActivity(){
     override fun onStart(){super.onStart();CallAlerts.visible=true;CallAlerts.clear(this)}
     override fun onStop(){CallAlerts.visible=false;model.pause();super.onStop()}
 }
-val indigo=Color(0xFF075B20)
-val teal=Color(0xFF008A32)
-val navy=Color(0xFF101810)
-val bg=Color(0xFFF5FFEF)
 val tabs=listOf("Home","Chat","Translate","History","Profile","Voice","Friends")
 val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,Icons.Default.PlayArrow,Icons.Default.Person)
 @Composable fun Title(text:String){Text(text,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)}
 @Composable fun Note(text:String){Text(text,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
 @Composable fun Panel(content:@Composable ColumnScope.()->Unit){
-    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),color=MaterialTheme.colorScheme.surface,tonalElevation=1.dp,border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant)){
+    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),color=MaterialTheme.colorScheme.surface,tonalElevation=0.dp,border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant)){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
     }
 }
@@ -57,8 +53,8 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,content=content)
 }
 @Composable fun Model.Act(label:String,filled:Boolean=false,enabled:Boolean=true,onClick:()->Unit){
-    if(filled)GreenButton(tr(label),enabled&&busy=="",onClick)
-    else OutlinedButton(onClick,Modifier.heightIn(min=48.dp),enabled=enabled && busy=="",contentPadding=PaddingValues(horizontal=14.dp)){Text(tr(label))}
+    if(filled)PrimaryAction(tr(label),enabled&&busy=="",onClick)
+    else TextButton(onClick,Modifier.heightIn(min=44.dp),enabled=enabled && busy=="",contentPadding=PaddingValues(horizontal=10.dp)){Text(tr(label))}
 }
 @Composable fun Model.Field(label:String,value:String,hidden:Boolean=false,lines:Int=1,onValue:(String)->Unit){
     var show by remember{mutableStateOf(false)}
@@ -70,7 +66,7 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
 @Composable fun Model.Choose(label:String,tag:String,auto:Boolean=false,mod:Modifier=Modifier.fillMaxWidth(),pick:(String)->Unit){
     var open by remember{mutableStateOf(false)}
     val current=languages.find{it.tag==tag}
-    OutlinedButton({open=true},mod.heightIn(min=58.dp),enabled=busy.isEmpty(),colors=ButtonDefaults.outlinedButtonColors(containerColor=MaterialTheme.colorScheme.surface.copy(.93f)),shape=RoundedCornerShape(16.dp),contentPadding=PaddingValues(8.dp)){
+    OutlinedButton({open=true},mod.heightIn(min=58.dp),enabled=busy.isEmpty(),colors=ButtonDefaults.outlinedButtonColors(containerColor=MaterialTheme.colorScheme.surface.copy(.93f)),border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant),shape=RoundedCornerShape(16.dp),contentPadding=PaddingValues(10.dp)){
         Column(horizontalAlignment=Alignment.CenterHorizontally){
             Note(tr(label))
             Text(current?.native?:tr("Detect language"),fontWeight=FontWeight.Bold)
@@ -103,17 +99,18 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
     }
 }
 @Composable fun Model.Banner(){
-    GardenBanner{
-        Column(Modifier.padding(22.dp).fillMaxWidth(.75f),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Logo(44.dp)
-            Text("BHSHAI Connect",color=forest,fontSize=23.sp,fontWeight=FontWeight.Black)
-            Text("Chat with AI and friends in your language.",color=darkInk,fontSize=16.sp,fontWeight=FontWeight.Bold)
-        }
+    Wordmark()
+    Horizon{
+        Text("Speak freely.\nStay close.",Modifier.padding(horizontal=22.dp,vertical=40.dp),
+            fontSize=27.sp,lineHeight=32.sp,fontWeight=FontWeight.ExtraBold,color=Color(0xff16274e),letterSpacing=(-.8).sp)
     }
 }
 @Composable fun Preloader(){
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xffdff15e),Color(0xffa7d633),Color(0xffd4f04c))))){
-        Image(painterResource(R.drawable.intro),null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),contentAlignment=Alignment.Center){
+        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)){
+            Logo(86.dp)
+            Text("SAMVAAD",fontSize=24.sp,letterSpacing=4.sp,fontWeight=FontWeight.Bold)
+        }
     }
 }
 @Composable fun Body(content:@Composable ColumnScope.()->Unit){
@@ -122,16 +119,27 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
 @Composable fun Model.Root(){
     val state by stage.collectAsState()
     val dark=when(prefs.str("theme")){"Dark"->true;"Light"->false;else->isSystemInDarkTheme()}
-    val palette=if(dark)darkColorScheme(primary=Color(0xffbcfa72),secondary=Color(0xff5eead4),background=Color(0xff0b1120),surface=navy)
-        else lightColorScheme(primary=indigo,onPrimary=Color.White,secondary=teal,primaryContainer=Color(0xffd6fcac),secondaryContainer=Color(0xffc9f599),onSecondaryContainer=forest,onSurfaceVariant=Color(0xff41553c),background=bg,surface=Color.White,onSurface=navy,onBackground=navy,outlineVariant=Color(0xffc4dfbb))
+    val palette=if(dark)darkColorScheme(
+        primary=Color(0xffadbaff),onPrimary=Color(0xff12215e),secondary=Color(0xffc2aeff),
+        primaryContainer=Color(0xff25355d),onPrimaryContainer=Color(0xffdee5ff),
+        secondaryContainer=Color(0xff313654),onSecondaryContainer=Color(0xffe7e9ff),
+        background=Color(0xff0f1320),surface=Color(0xff191f30),surfaceVariant=Color(0xff262d41),
+        onSurface=Color(0xfff1f4ff),onBackground=Color(0xfff1f4ff),onSurfaceVariant=Color(0xffb6bfd5),
+        outlineVariant=Color(0xff303a52),outline=Color(0xff8792aa))
+    else lightColorScheme(
+        primary=accent,onPrimary=Color.White,secondary=Color(0xff7044c7),
+        primaryContainer=Color(0xffe9edff),onPrimaryContainer=Color(0xff20388d),
+        secondaryContainer=Color(0xffeeeaff),onSecondaryContainer=Color(0xff382872),
+        background=Color(0xfff7f8fc),surface=Color.White,surfaceVariant=Color(0xffe9edf6),
+        onSurface=Color(0xff15203a),onBackground=Color(0xff15203a),onSurfaceVariant=Color(0xff5d6982),
+        outlineVariant=Color(0xffe3e7f0),outline=Color(0xff8e9ab1))
     val density=LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides if(ui in listOf("ar","ur","ks-Arab","sd-Arab"))LayoutDirection.Rtl else LayoutDirection.Ltr,
         LocalDensity provides Density(density.density,density.fontScale*(prefs.str("font").toFloatOrNull()?:1f))){
         MaterialTheme(colorScheme=palette){
             Surface(Modifier.fillMaxSize(),color=palette.background){
                 Box(Modifier.fillMaxSize()){
-                Mist(dark)
-                Column(Modifier.safeDrawingPadding().imePadding()){
+                Column(Modifier.align(Alignment.TopCenter).widthIn(max=680.dp).fillMaxWidth().safeDrawingPadding().imePadding()){
                     if(busy!=""&&!(chatVisible&&pending!="")){
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
@@ -178,7 +186,7 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
             if(index!=5&&i==5){textFrom=source;source=voiceFrom;detected=""}
             if(i!=1){dictate=false;openFiles=false}
             if(i!=6){peer=null;friendsTab="inbox"}
-            page="main";if(index!=i)profilePanel=-1;index=i
+            page="main";if(index!=i||i==4)profilePanel=-1;index=i
         }
     }
     BackHandler(page!="main"||index!=0){
@@ -186,9 +194,9 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
     }
     if(page!="main")Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically){
         if(page!="main")IconButton({page="main"}){Icon(Icons.Default.ArrowBack,tr("Back"))}
-        else Image(painterResource(R.drawable.mark),null,Modifier.size(36.dp))
+
         Text(" BHSHAI",Modifier.weight(1f),fontWeight=FontWeight.Black,color=MaterialTheme.colorScheme.primary,fontSize=18.sp)
-        TextButton({page="history"}){Text(tr("History"))}
+        if(page!="history")TextButton({page="history"}){Text(tr("History"))}
         if(photo!=null)Image(photo!!.asImageBitmap(),tr("Profile"),Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable{go(4)})
     }
     if(!online&&!guest&&busy.isEmpty())Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
@@ -196,12 +204,12 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
     }
     if(privateMode)Note("   "+tr("Private mode"))
     Scaffold(containerColor=Color.Transparent,contentWindowInsets=WindowInsets(0),bottomBar={
-        if(WindowInsets.ime.getBottom(LocalDensity.current)==0)Dock(index,go)
+        if(WindowInsets.ime.getBottom(LocalDensity.current)==0 && !(index==6&&peer!=null&&page=="main"))Dock(index,go)
     }){insets->
         Box(Modifier.padding(insets)){
             if(page=="main"){
                 screens.SaveableStateProvider(index){
-                    val alpha=remember{androidx.compose.animation.core.Animatable(.75f)}
+                    val alpha=remember{androidx.compose.animation.core.Animatable(.96f)}
                     LaunchedEffect(Unit){alpha.animateTo(1f,androidx.compose.animation.core.tween(180))}
                     Box(Modifier.fillMaxSize().graphicsLayer{this.alpha=alpha.value}){
                     when(index){
@@ -211,7 +219,7 @@ val symbols=listOf(Icons.Default.Home,Icons.Default.Email,Icons.Default.Refresh,
                         3->Body{History(go)}
                         4->Body{Profile(go)}
                         6->Friends()
-                        5->Body{Header(tr("Voice"),"Speak and translate",go);Voice(go)}
+                        5->Body{TranslateHeader(true,go);Voice(go)}
                     }
                     }
                 }

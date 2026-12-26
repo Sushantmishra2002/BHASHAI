@@ -84,6 +84,7 @@ fun Model.canListen()=android.os.Build.VERSION.SDK_INT>=31 && SpeechRecognizer.i
     var samples by remember{mutableStateOf(listOf<Float>())}
     var level by remember{mutableFloatStateOf(0f)}
     var system by remember{mutableStateOf(!canListen())}
+    var options by remember{mutableStateOf(false)}
     var two by remember{mutableStateOf(false)}
     var before by remember{mutableStateOf("")}
     var prefix by remember{mutableStateOf("")}
@@ -197,26 +198,48 @@ fun Model.canListen()=android.os.Build.VERSION.SDK_INT>=31 && SpeechRecognizer.i
 
     if(!recording){
         PairPicker(!two){val old=if(source=="auto")detected else source;source=target;target=old;detected="";voiceResult=obj();transcript=""}
-        if(live){
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Switch(cloudMic,{cloudMic=it},enabled=busy.isEmpty())
-                Text("  Online voice detection")
+        Panel{
+            if(two)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+                Act("Mic · $source"){begin()}
+                Act("Mic · $target"){val t=target;target=source;source=t;begin()}
+            }else{
+                Column(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+                    FilledIconButton({begin()},enabled=busy.isEmpty(),modifier=Modifier.size(74.dp)){
+                        Icon(androidx.compose.ui.res.painterResource(R.drawable.microphone),"Microphone",Modifier.size(32.dp))
+                    }
+                    TextButton({begin()},enabled=busy.isEmpty()){Text(if(transcript.isBlank())"Start recording" else "Record again")}
+                }
             }
-            if(cloudMic)Note("Speak naturally. A pause ends the recording. Up to 60 seconds of audio go to Kilo when you finish.")
+            if(live&&cloudMic)Note("Speak until you pause. Up to 60 seconds of audio go to Kilo for transcription.")
+            if((!live||!cloudMic)&&system)Note("Your Android speech service may send audio to its provider. You can type below instead.")
+            if((!live||!cloudMic)&&source=="auto")Note("Uses the device language if automatic recognition is unavailable.")
+            HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().clickable{options=!options}.heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically){
+                Text("Voice settings",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                Text(if(options)"Hide" else "Show",color=MaterialTheme.colorScheme.primary)
+            }
+            if(options){
+                if(live)Row(verticalAlignment=Alignment.CenterVertically){
+                    Text("Online voice detection",Modifier.weight(1f))
+                    Switch(cloudMic,{cloudMic=it},enabled=busy.isEmpty())
+                }
+                if((!live||!cloudMic)&&canListen())Row(verticalAlignment=Alignment.CenterVertically){
+                    Text("Use system recognition",Modifier.weight(1f))
+                    Switch(system,{system=it})
+                }
+                if(!dictate){
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text("Speak translations",Modifier.weight(1f))
+                        Switch(prefs.str("voiceplay")!="off",{prefs=JSONObject(prefs.toString()).put("voiceplay",if(it)"on" else "off")})
+                    }
+                    Strip{listOf("0.75","1.0","1.25").forEach{v->FilterChip(prefs.str("speed").ifEmpty{"1.0"}==v,{prefs=JSONObject(prefs.toString()).put("speed",v)},{Text(v+"×")})}}
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text("Two-person conversation",Modifier.weight(1f))
+                        Switch(two,{two=it;if(it&&source=="auto")source="en"})
+                    }
+                }
+            }
         }
-        if((!live||!cloudMic)&&canListen())Row(verticalAlignment=Alignment.CenterVertically){Switch(system,{system=it});Text("  Use system recognition")}
-        if((!live||!cloudMic)&&system)Note("Your Android speech service may send audio to its provider. You can type below instead.")
-        if((!live||!cloudMic)&&source=="auto")Note("Uses the device language if automatic recognition is unavailable. Select the spoken language for best results.")
-        if(!dictate){
-            Row(verticalAlignment=Alignment.CenterVertically){Switch(prefs.str("voiceplay")!="off",{prefs=JSONObject(prefs.toString()).put("voiceplay",if(it)"on" else "off")});Text("  Speak translations")}
-            Strip{listOf("0.75","1.0","1.25").forEach{v->FilterChip(prefs.str("speed").ifEmpty{"1.0"}==v,{prefs=JSONObject(prefs.toString()).put("speed",v)},{Text(v+"×")})}}
-        }
-        if(!dictate)
-        Row(verticalAlignment=Alignment.CenterVertically){Switch(two,{two=it;if(it&&source=="auto")source="en"});Text("  Two-person conversation")}
-        if(two)Strip{
-            Act("Mic · $source"){begin()}
-            Act("Mic · $target"){val t=target;target=source;source=t;begin()}
-        }else GreenButton(if(transcript.isBlank())"Start recording" else "Record again",busy==""){begin()}
     }else{
         Text("$source · "+seconds+if(capture==null)" s / 120 s" else " s / 60 s")
         val color=MaterialTheme.colorScheme.secondary
@@ -236,7 +259,7 @@ fun Model.canListen()=android.os.Build.VERSION.SDK_INT>=31 && SpeechRecognizer.i
     }
     if(detected.isNotEmpty())Note("Detected · "+language(detected))
     if(recording||busy.isNotEmpty())Text(transcript) else Field("Edit transcript",transcript,lines=3){transcript=it;detected="";voiceResult=obj()}
-    Act("Ask AI",false,!recording&&transcript.isNotBlank()){question=transcript;go(1)}
+    if(transcript.isNotBlank())Act("Ask AI",false,!recording){question=transcript;go(1)}
     if(dictate)return
     if(!recording&&!live)TranslationSetup()
     Act("Translate",true,!recording && transcript.isNotBlank()){translate("voice")}
@@ -292,7 +315,7 @@ fun Model.canListen()=android.os.Build.VERSION.SDK_INT>=31 && SpeechRecognizer.i
     }
     if(pages.isEmpty())return
     Title(attachmentName.ifBlank{"Attached text"})
-    GreenButton("Back to chat",busy.isBlank()){useDocument=true;go(1)}
+    PrimaryAction("Back to chat",busy.isBlank()){useDocument=true;go(1)}
     PairPicker()
     Act("Remove attachment"){detach();go(1)}
     Note("Page "+(current+1)+" of "+pages.size)

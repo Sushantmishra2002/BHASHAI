@@ -223,11 +223,13 @@ class TabsTest {
             for(index in listOf(1,2,5,6,3,4,0,1)){
                 val nodes=walk(findOwner(v)!!.rootSemanticsNode)
                 val options=nodes.filter{it.config.getOrNull(SemanticsProperties.Role)==Role.Tab}
-                assertEquals(7,options.size)
-                val pos=listOf(0,1,2,5,6,3,4).indexOf(index)
+                assertEquals(5,options.size)
+                val pos=listOf(0,1,2,6,4).indexOf(when(index){5->2;3->0;else->index})
                 assertTrue(options[pos].config[SemanticsActions.OnClick].action!!.invoke())
                 render()
 
+                if(index==5)click("Voice")
+                if(index==3)click("History")
                 if(index==1){
                     shot("06-chat")
                     m.openFiles=true;shot("07-attachments")
@@ -242,7 +244,12 @@ class TabsTest {
                     m.privateMode=false;m.newChat();render()
                 }
                 if(index==2)shot("08-translate")
-                if(index==5)shot("09-voice")
+                if(index==5){
+                    shot("09-voice")
+                    click("Voice settings")
+                    assertTrue(rendered("Two-person conversation"))
+                    click("Voice settings")
+                }
                 if(index==6){
                     m.friendsTab="search";shot("09b-find");m.friendsTab="inbox"
                     val friend=obj("id" to fresh(),"username" to "haru","follower" to 1,"following" to 1)
@@ -300,6 +307,12 @@ class TabsTest {
                     m.peer=null;m.link=null;render()
                 }
                 if(index==3)shot("10-history")
+                if(index==0){
+                    m.prefs=obj("theme" to "Dark")
+                    shot("05-dark")
+                    m.prefs=obj("theme" to "Light")
+                    render()
+                }
                 if(index==4){
                     shot("11-profile")
                     listOf("12-edit","13-settings","14-privacy","15-help","16-about").forEachIndexed{i,name->m.profilePanel=i;shot(name)}

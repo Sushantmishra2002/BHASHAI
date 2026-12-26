@@ -36,7 +36,12 @@ import java.util.Date
 private fun JSONObject.followsMe()=optInt("follower")==1
 private fun JSONObject.following()=optInt("following")==1
 fun mergeThread(old:List<JSONObject>,incoming:List<JSONObject>)=(old+incoming).distinctBy{it.getLong("seq")}.sortedBy{it.getLong("seq")}
-private fun stamp(o:JSONObject)=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(o.getLong("sent")))
+private fun stamp(o:JSONObject):String{
+    val time=o.getLong("sent")
+    val format=if(android.text.format.DateUtils.isToday(time))DateFormat.getTimeInstance(DateFormat.SHORT)
+        else DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT)
+    return format.format(Date(time))
+}
 private val imageSlots=Semaphore(4)
 internal fun avatarPath(person:JSONObject):String?{
     val uid=person.str("id")
@@ -76,7 +81,7 @@ internal fun avatarPath(person:JSONObject):String?{
             Text("@"+person.str("username"),fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(detail,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if(person.optInt("unread")>0)Badge(containerColor=forest,contentColor=Color.White){Text(person.optInt("unread").toString())}
+        if(person.optInt("unread")>0)Badge(containerColor=accent,contentColor=Color.White){Text(person.optInt("unread").toString())}
     }
 }
 @Composable fun Model.Friends(){
@@ -84,24 +89,41 @@ internal fun avatarPath(person:JSONObject):String?{
     if(current!=null){key(current.str("id")){Direct(current)};return}
     var term by remember{mutableStateOf("")}
     Body{
-        Row(verticalAlignment=Alignment.CenterVertically){
-            Column(Modifier.weight(1f)){Title("Friends");Note("Your username is @"+handle)}
-            Icon(painterResource(R.drawable.ic_friends),null,Modifier.size(35.dp),tint=MaterialTheme.colorScheme.primary)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text(tr("Friends"),Modifier.weight(1f),fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.7).sp)
+            FilledTonalButton({friendsTab="search"},contentPadding=PaddingValues(horizontal=14.dp)){
+                Icon(Icons.Default.Add,null,Modifier.size(19.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Add friends")
+            }
         }
-        FriendLanguage()
-        Field("Search by username",term){
-            term=it.trim().removePrefix("@").take(32)
-            friendsTab=if(term.isEmpty())"inbox" else "search"
-        }
-        listOf(listOf("inbox" to "Messages","search" to "Add friends"),listOf("followers" to "Followers","following" to "Following")).forEach{pair->
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                pair.forEach{(k,label)->
-                    FilterChip(friendsTab==k,{friendsTab=k;if(k!="search")term=""},{Text(label,fontWeight=FontWeight.SemiBold)},
-                        modifier=Modifier.weight(1f).heightIn(min=42.dp))
+        Row(Modifier.fillMaxWidth()){
+            listOf("inbox" to "Messages","followers" to "Followers","following" to "Following").forEach{(k,label)->
+                val currentTab=friendsTab==k
+                Column(Modifier.weight(1f).clickable{friendsTab=k;term=""},horizontalAlignment=Alignment.CenterHorizontally){
+                    Text(label,Modifier.padding(vertical=12.dp),fontWeight=FontWeight.SemiBold,fontSize=14.sp,
+                        color=if(currentTab)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider(thickness=2.dp,color=if(currentTab)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
-        if(friendsTab=="search")Note("Enter a username, then tap Follow. Follow each other to start voice calls.")
+        OutlinedTextField(term,{
+            term=it.trim().removePrefix("@").take(32)
+            friendsTab=if(term.isEmpty())"inbox" else "search"
+        },Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search by username")},
+            leadingIcon={Icon(Icons.Default.Search,null)},
+            trailingIcon=if(friendsTab=="search"){{IconButton({term="";friendsTab="inbox"}){Icon(Icons.Default.Close,"Close search")}}}else null,
+            shape=RoundedCornerShape(16.dp),colors=OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor=MaterialTheme.colorScheme.outlineVariant,unfocusedContainerColor=MaterialTheme.colorScheme.surface))
+        if(friendsTab=="inbox")FriendLanguage()
+        if(friendsTab=="search"&&term.isBlank()){
+            Column(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=36.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
+                IconTile(R.drawable.ic_friends,1,64.dp)
+                SectionTitle("Find your friends")
+                Text("Enter at least two characters of a username. Follow each other to make voice calls.",textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Your username is @"+handle,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
+            }
+        }else
         key(friendsTab){NetworkList(friendsTab,term){peer=it}}
     }
 }
@@ -161,24 +183,33 @@ internal fun avatarPath(person:JSONObject):String?{
                 kind=="blocked"->"Blocked"
                 else->"Member"
             }
-            Panel{
+            Row(Modifier.fillMaxWidth().then(if(inbox)Modifier.clickable{open(p)} else Modifier).padding(vertical=4.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                Box(Modifier.weight(1f)){
+                    if(inbox)FriendText(p,true){body->Identity(p,if(p.str("sender")==id)"You · "+body else body)}
+                    else Identity(p,label)
+                }
                 if(inbox){
-                    Column(Modifier.fillMaxWidth().clickable{open(p)}){FriendText(p,true){body->Identity(p,if(p.str("sender")==id)"You · "+body else body)};Text(stamp(p),fontSize=12.sp,modifier=Modifier.align(Alignment.End))}
-                }else{
-                    Identity(p,label)
-                    if(kind=="blocked")Act("Unblock"){change(p,"block",true)}
-                    else{
-                        Strip{
-                            if(p.followsMe())Act("Message"){open(p)}
-                            Act(if(p.following())"Unfollow" else if(p.followsMe())"Follow back" else "Follow"){change(p,"follow",p.following())}
-                        }
-                        Row{
-                            if(p.followsMe())TextButton({change(p,"follower",true)}){Text("Remove follower")}
-                            TextButton({confirm=p}){Text("Block")}
+                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(p.getLong("sent"))),
+                        color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp)
+                }else if(kind=="blocked")Act("Unblock"){change(p,"block",true)}
+                else{
+                    if(mutual)FilledTonalButton({open(p)},enabled=busy.isEmpty(),contentPadding=PaddingValues(horizontal=12.dp)){Text("Message")}
+                    else if(!p.following())Button({change(p,"follow")},enabled=busy.isEmpty(),contentPadding=PaddingValues(horizontal=12.dp)){Text(if(p.followsMe())"Follow back" else "Follow")}
+                    else TextButton({change(p,"follow",true)},enabled=busy.isEmpty()){Text("Unfollow")}
+                    var menu by remember{mutableStateOf(false)}
+                    Box{
+                        IconButton({menu=true}){Icon(Icons.Default.MoreVert,"More options")}
+                        DropdownMenu(menu,{menu=false}){
+                            if(mutual)DropdownMenuItem({Text("Unfollow")},{menu=false;change(p,"follow",true)},enabled=busy.isEmpty())
+                            if(p.followsMe()&&!mutual)DropdownMenuItem({Text("Message")},{menu=false;open(p)},enabled=busy.isEmpty())
+                            if(p.followsMe())DropdownMenuItem({Text("Remove follower")},{menu=false;change(p,"follower",true)},enabled=busy.isEmpty())
+                            DropdownMenuItem({Text("Block",color=MaterialTheme.colorScheme.error)},{menu=false;confirm=p})
                         }
                     }
                 }
             }
+            Rule()
         }
     }
     if(offset>0||more)Strip{
@@ -266,7 +297,13 @@ internal fun avatarPath(person:JSONObject):String?{
             IconButton({close()}){Icon(Icons.Default.ArrowBack,"Back to friends")}
             Box(Modifier.weight(1f)){Identity(identity,if(!loaded)"Connecting…" else if(error=="")"Direct messages" else "Reconnecting…")}
             CallButton(identity,loaded&&error.isEmpty()&&mutual,loaded)
-            TextButton({confirm=true},contentPadding=PaddingValues(4.dp)){Text("Block")}
+            var menu by remember{mutableStateOf(false)}
+            Box{
+                IconButton({menu=true}){Icon(Icons.Default.MoreVert,"Conversation options")}
+                DropdownMenu(menu,{menu=false}){
+                    DropdownMenuItem({Text("Block user",color=MaterialTheme.colorScheme.error)},{menu=false;confirm=true})
+                }
+            }
         }
         FriendLanguage()
         if(loaded&&!mutual&&error.isEmpty())Note("Follow each other to enable voice calls.")
@@ -278,10 +315,10 @@ internal fun avatarPath(person:JSONObject):String?{
                 val mine=row.str("sender")==id
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=if(mine)Arrangement.End else Arrangement.Start){
                     Surface(Modifier.widthIn(max=282.dp),shape=RoundedCornerShape(19.dp,19.dp,if(mine)4.dp else 19.dp,if(mine)19.dp else 4.dp),
-                        color=if(mine)forest else MaterialTheme.colorScheme.surface,contentColor=if(mine)Color.White else MaterialTheme.colorScheme.onSurface){
+                        color=if(mine)accent else MaterialTheme.colorScheme.surface,contentColor=if(mine)Color.White else MaterialTheme.colorScheme.onSurface){
                         Column(Modifier.padding(horizontal=14.dp,vertical=9.dp)){
                             FriendText(row){body->SelectionContainer{Text(body)}}
-                            Text(stamp(row),fontSize=11.sp,modifier=Modifier.align(Alignment.End))
+                            Text(stamp(row),fontSize=11.sp,color=LocalContentColor.current.copy(.8f),modifier=Modifier.align(Alignment.End))
                         }
                     }
                 }

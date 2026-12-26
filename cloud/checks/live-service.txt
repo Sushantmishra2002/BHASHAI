@@ -83,3 +83,9 @@ The reverse call on the published website played two live WebRTC tracks with loo
 A public download matched the signed test build byte for byte, including a 206 range request across two stored parts. Signing certificate matches 3.4.1.
 Physical Android and iPhone microphones, routing, background restrictions and real mobile-network handoffs still require testing on phones.
 The hosted search page displayed a 120-pixel test image at 41 CSS pixels and the updated service worker activated in Chromium.
+
+BHSHAI Connect 3.6.0 · 26 December 2026
+44 Android tests passed, including the five primary tabs, Home shortcuts, switching between text and voice, expanding voice settings and reopening a translated chat. Android light and dark previews use Robolectric with sample data.
+Chromium layout tests using fixture accounts covered login, sign-up, Home, search, inbox, conversation, AI, text, voice and profile at 320, 390 and 1280 CSS pixels, including dark mode at 390. No horizontal document overflow or page errors were reported.
+The deployed GitHub Pages shell, stylesheet, script, manifest, icon and home artwork matched source. Public full-file and cross-part byte-range downloads matched the signed test APK. Its signing certificate matches 3.5.0.
+This release changes presentation and navigation. No physical device call test was performed.

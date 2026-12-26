@@ -32,45 +32,47 @@ import org.json.*
     val used=items.flatMap{listOf(it.str("language"),it.optJSONObject("data")?.str("source").orEmpty())}.filter{it.isNotBlank()&&it!="auto"}.distinct()
     if(panel<0){
         Row(verticalAlignment=Alignment.CenterVertically){
-            Column(Modifier.weight(1f)){Title("My Profile");Note("Manage your account and preferences")}
-            SettingDot{profilePanel=1}
+            Text(tr("Profile"),Modifier.weight(1f),fontSize=27.sp,fontWeight=FontWeight.Bold)
+            if(!guest)TextButton({switching=true},enabled=busy.isEmpty()){Text("Switch account")}
         }
-        GardenBanner{
-            Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                    Box(Modifier.size(66.dp).clip(CircleShape).background(actionBrush).border(2.dp,Color.White,CircleShape).clickable{profilePanel=0},contentAlignment=Alignment.Center){
-                        photo?.let{Image(it.asImageBitmap(),"Profile photo",Modifier.fillMaxSize())}?:Text(profile.str("name").take(1).uppercase().ifBlank{"B"},fontSize=28.sp,color=Color.White,fontWeight=FontWeight.Bold)
-                    }
-                    Column(Modifier.background(Color.White.copy(.80f),RoundedCornerShape(16.dp)).padding(10.dp)){
-                        Text(profile.str("name").ifEmpty{"Student"},fontWeight=FontWeight.Bold,fontSize=18.sp,color=darkInk)
-                        if(verifiedEmail!="")Text(verifiedEmail,color=darkInk,fontSize=12.sp)
-                        Text(language(ui)+" · "+if(guest)"On device" else if(online)"Connected" else "Offline",color=forest,fontSize=12.sp)
-                    }
+        Panel{
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(15.dp)){
+                MyAvatar(72.dp){profilePanel=0}
+                Column(Modifier.weight(1f)){
+                    Text(profile.str("name").ifBlank{handle},fontWeight=FontWeight.Bold,fontSize=21.sp)
+                    Note("@"+handle)
+                    if(verifiedEmail.isNotBlank())Note(verifiedEmail)
                 }
-                Stats(used.size)
+            }
+            Stats(used.size)
+            HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+                TextButton({profilePanel=5}){Text("Followers")}
+                TextButton({profilePanel=6}){Text("Following")}
+                TextButton({friendsTab="search";go(6)}){Text("Add friends")}
             }
         }
-        Panel{
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Text("@"+handle,Modifier.weight(1f),fontWeight=FontWeight.Bold)
-                if(!guest)TextButton({switching=true},enabled=busy.isEmpty()){Text("Switch account")}
-            }
-            Strip{Act("Followers"){profilePanel=5};Act("Following"){profilePanel=6}}
-            Strip{Act("Add friends"){friendsTab="search";go(6)};Act("Blocked"){profilePanel=7}}
+        if(used.isNotEmpty()){
+            SectionTitle("Languages used")
+            Strip{used.forEach{tag->AssistChip({profilePanel=1},{Text(languages.find{it.tag==tag}?.native?:tag)})}}
         }
-        Text("Languages used",fontWeight=FontWeight.Bold)
-        if(used.isEmpty())Note("Your recent languages will appear here.")
-        else Strip{used.forEach{tag->AssistChip({profilePanel=1},{Text(languages.find{it.tag==tag}?.native?:tag)})}}
-        Panel{
+        SectionTitle("Account")
+        Group{
             labels.forEachIndexed{i,label->
-                Row(Modifier.fillMaxWidth().clickable{profilePanel=i}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                    Icon(painterResource(listOf(R.drawable.ic_user,R.drawable.ic_translate,R.drawable.ic_heart,R.drawable.ic_chat,R.drawable.ic_book)[i]),null,Modifier.size(23.dp),tint=MaterialTheme.colorScheme.primary)
-                    Text(label,Modifier.weight(1f),fontWeight=FontWeight.Medium);Text("›",fontSize=24.sp)
-                }
+                if(i>0)Rule()
+                Entry(listOf(R.drawable.ic_user,R.drawable.ic_translate,R.drawable.ic_heart,R.drawable.ic_chat,R.drawable.ic_book)[i],label,i){profilePanel=i}
             }
+            Rule()
+            Entry(R.drawable.ic_friends,"Blocked accounts",2){profilePanel=7}
         }
-        Strip{Act("History"){page="history"};Act("Language packs"){page="packs"}}
-        if(!guest)Act("Sign out",true){logout(false)}
+        Group{
+            Entry(R.drawable.ic_history,tr("History")){page="history"}
+            Rule()
+            Entry(R.drawable.ic_translate,tr("Language packs"),1){page="packs"}
+        }
+        if(!guest)TextButton({logout(false)},Modifier.fillMaxWidth(),enabled=busy.isBlank()){
+            Text(tr("Sign out"),color=MaterialTheme.colorScheme.error)
+        }
         return
     }
     androidx.activity.compose.BackHandler{profilePanel=-1}

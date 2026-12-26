@@ -27,7 +27,7 @@ import androidx.compose.ui.window.Dialog
 import org.json.JSONObject
 import kotlinx.coroutines.launch
 
-private val ink=forest
+private val ink=accent
 @Composable private fun ToolIcon(image:ImageVector,label:String,onClick:()->Unit){
     IconButton(onClick){Icon(image,label,Modifier.size(21.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)}
 }
@@ -42,7 +42,7 @@ private val ink=forest
                 val start=++pos
                 while(pos<lines.size&&!lines[pos].startsWith(fence))pos++
                 val block=lines.subList(start,pos).joinToString("\n");pos++
-                SelectionContainer{Text(block,Modifier.background(Color(0xff12351b),RoundedCornerShape(12.dp)).horizontalScroll(rememberScrollState()).padding(12.dp),color=Color.White,fontFamily=FontFamily.Monospace,fontSize=14.sp)}
+                SelectionContainer{Text(block,Modifier.background(Color(0xff182544),RoundedCornerShape(12.dp)).horizontalScroll(rememberScrollState()).padding(12.dp),color=Color.White,fontFamily=FontFamily.Monospace,fontSize=14.sp)}
             }else if(line.trim().startsWith("|")){
                 val start=pos
                 while(pos<lines.size&&lines[pos].trim().startsWith("|"))pos++
@@ -238,17 +238,15 @@ fun clock(time:Long)=java.text.DateFormat.getTimeInstance(java.text.DateFormat.S
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
         Row(Modifier.fillMaxWidth().padding(horizontal=6.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
             ToolIcon(Icons.Default.Menu,tr("History")){go(3)}
-            Logo(31.dp)
             Spacer(Modifier.weight(1f))
             Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled=idle){settings=true}.padding(horizontal=10.dp,vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                 Row(verticalAlignment=Alignment.CenterVertically){
-                    Text("BHSHAI",fontSize=17.sp,fontWeight=FontWeight.Bold)
+                    Text("AI Chat",fontSize=17.sp,fontWeight=FontWeight.Bold)
                     Icon(Icons.Default.KeyboardArrowDown,"Chat settings",Modifier.size(19.dp))
                 }
                 Text((if(live)"Online" else "Offline")+" · "+(if(autoAnswer)"Auto" else languages.find{it.tag==answer}?.native?:answer),fontSize=12.sp,lineHeight=16.sp,color=colors.onSurfaceVariant)
             }
             Spacer(Modifier.weight(1f))
-            ToolIcon(Icons.Default.Settings,"Chat options"){if(idle)settings=true}
             IconButton({focus.clearFocus();newChat();notice=""},enabled=idle){Icon(Icons.Default.Edit,tr("New chat"))}
         }
         if(useDocument||mode!="General")Row(Modifier.padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically){

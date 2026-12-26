@@ -72,7 +72,7 @@ val modes=listOf("General","Study help","Career planning","Future planning","Col
 @Composable fun Model.Translator(go:(Int)->Unit){
     val ctx=LocalContext.current
     LaunchedEffect(policy,privateMode){if(policy=="yes"&&!privateMode&&busy.isBlank())net.prepareTranslation()}
-    Header(tr("Translate"),"Instant multilingual translation",go)
+    TranslateHeader(false,go)
     LaunchedEffect(draft,source,live){
         detected=""
         if(!live&&source=="auto"&&draft.isNotBlank()){
@@ -91,11 +91,11 @@ val modes=listOf("General","Study help","Career planning","Future planning","Col
         Text(if(source=="auto")if(detected=="")"Auto-detect" else "Detected · "+language(detected) else language(source),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
         androidx.compose.foundation.text.BasicTextField(draft,{draft=it.take(80000);result=obj()},Modifier.fillMaxWidth().heightIn(min=130.dp),maxLines=10,enabled=busy=="",textStyle=MaterialTheme.typography.bodyLarge.copy(color=MaterialTheme.colorScheme.onSurface),decorationBox={inner->Box{if(draft.isEmpty())Note("Enter or paste text");inner()}})
         Strip{
-            Note(draft.length.toString()+" characters")
+            if(draft.isNotEmpty())Note(draft.length.toString()+" characters")
             Act("Paste"){replace{draft=ctx.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()}}
             IconButton({speak(draft,if(source=="auto")detected else source)}){Icon(androidx.compose.material.icons.Icons.Default.PlayArrow,"Listen to original")}
             IconButton({go(5)}){Icon(androidx.compose.ui.res.painterResource(R.drawable.microphone),"Voice input")}
-            Act("Clear"){replace{draft="";result=obj()}}
+            if(draft.isNotEmpty())Act("Clear"){replace{draft="";result=obj()}}
         }
     }
     Act("Translate",true,source!=target&&draft.isNotBlank()&&draft.length<=80000){translate("text")}

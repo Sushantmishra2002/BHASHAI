@@ -1,3 +1,4 @@
+import { startRelay } from "./relay.js"
 async function checkedModule(path, expected) {
   const bytes = await (await fetch("https://cdn.jsdelivr.net/npm/" + path, { credentials: "omit" })).arrayBuffer()
   const actual = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (n) =>
@@ -147,7 +148,7 @@ async function wav(blob) {
   for (let i = 0; i < bytes.length; i += 8176) s += String.fromCharCode(...bytes.subarray(i, i + 8176))
   return btoa(s)
 }
-export function voiceCalls(api, toast, I) {
+export function voiceCalls(api, toast, I, paintAvatar) {
   const modal = document.querySelector("#phone"),
     remote = document.querySelector("#remote")
   let active,
@@ -155,10 +156,20 @@ export function voiceCalls(api, toast, I) {
     checking = false,
     interval
   const post = (path, data) => api("calls/" + path, data)
+  function handled(id) {
+    try { return localStorage.getItem("bhshai.handled") === id } catch { return false }
+  }
+  function consume(s) {
+    if (s.incoming) try { localStorage.setItem("bhshai.handled", s.id) } catch {}
+  }
   function end(notify = true, msg = "") {
     const s = active
     if (!s) return
     active = null
+    consume(s)
+    clearTimeout(s.fallback)
+    s.relay?.close()
+    s.context?.close().catch(() => {})
     clearTimeout(s.timer)
     clearTimeout(s.limit)
     s.pc?.close()
@@ -175,14 +186,15 @@ export function voiceCalls(api, toast, I) {
   function show(s, title) {
     modal.innerHTML = `<section class="empty"><span class="avatar"></span><h2></h2><p></p><div class="row"><button class="secondary"></button><button class="danger">${I("phone-off")} ${s.incoming ? "Decline" : "End"}</button></div><button id="listen" hidden>Tap for audio</button></section>`
     modal.querySelector("h2").textContent = "@" + s.username
-    modal.querySelector(".avatar").textContent = s.username[0].toUpperCase()
+    paintAvatar(modal.querySelector(".avatar"), s)
     s.label = modal.querySelector("p")
     s.label.textContent = title
     modal.querySelector(".danger").onclick = () => end()
     const b = modal.querySelector(".secondary")
     const listen = modal.querySelector("#listen")
     listen.onclick = async () => {
-      await remote.play()
+      if (s.relaying) await s.context.resume()
+      else await remote.play()
       listen.hidden = true
     }
     b.innerHTML = s.incoming ? I("phone") + " Answer" : I("mic-off") + " Mute"
@@ -190,10 +202,11 @@ export function voiceCalls(api, toast, I) {
       if (s.incoming) {
         b.disabled = true
         s.answering = true
+        consume(s)
         try {
           await prepare(s)
           if (active !== s) return
-          await post("accept", { id: s.id })
+          await post("accept", { id: s.id, media: "web" })
           if (active !== s) return
           clearTimeout(s.limit)
           s.incoming = false
@@ -212,6 +225,11 @@ export function voiceCalls(api, toast, I) {
     if (!modal.open) modal.showModal()
   }
   async function prepare(s) {
+    const Audio = window.AudioContext || window.webkitAudioContext
+    if (Audio) {
+      s.context = new Audio()
+      s.context.resume().catch(() => {})
+    }
     const stream = await microphone()
     if (active !== s) {
       release(stream)
@@ -230,7 +248,7 @@ export function voiceCalls(api, toast, I) {
       })
     }
     pc.onconnectionstatechange = () => {
-      if (s !== active) return
+      if (s !== active || s.relaying) return
       if (pc.connectionState === "connected") {
         s.label.textContent = "Connected"
         clearTimeout(s.limit)
@@ -239,11 +257,46 @@ export function voiceCalls(api, toast, I) {
       if (pc.connectionState === "disconnected") {
         s.connected = false
         s.label.textContent = "Reconnecting…"
+        scheduleRelay(s, 5000)
         clearTimeout(s.limit)
         s.limit = setTimeout(() => { if (active === s && !s.connected) end(true, "Connection lost.") }, 15000)
       }
-      if (pc.connectionState === "failed") end(true, "Call failed. Try another network.")
+      if (pc.connectionState === "failed") scheduleRelay(s, 0)
     }
+  }
+  function scheduleRelay(s, delay) {
+    clearTimeout(s.fallback)
+    s.fallback = setTimeout(async () => {
+      if (active !== s || s.relaying || s.connected) return
+      if (!s.canRelay) return end(true, "Update both apps and try again.")
+      try {
+        await post("relay", {id:s.id})
+      } catch {
+        if (s === active && !s.relaying) scheduleRelay(s, 2000)
+      }
+    }, delay)
+  }
+  async function relay(s, params) {
+    if (s.relaying) return
+    if (!s.context) return end(true, "Audio unavailable. Update your browser.")
+    s.relaying = true
+    s.connected = false
+    clearTimeout(s.fallback)
+    clearTimeout(s.limit)
+    s.pc.onconnectionstatechange = s.pc.ontrack = null
+    s.pc.close()
+    remote.srcObject = null
+    s.label.textContent = "Connecting audio…"
+    modal.querySelector("#listen").hidden = s.context.state === "running"
+    const audio = await startRelay(s, params, () => {
+      if (active !== s) return
+      s.connected = true
+      s.label.textContent = "Connected"
+    }, () => {
+      if (active === s) end(true, "Audio connection lost. Try calling again.")
+    })
+    if (active !== s) audio.close()
+    else s.relay = audio
   }
   async function signal(s) {
     const pc = s.pc
@@ -266,9 +319,14 @@ export function voiceCalls(api, toast, I) {
       const r = await post("pulse", { id: s.id, connected: !!s.connected })
       if (active !== s) return
       if (r.state === "ended") return end(false, "Call ended")
-      if (r.state === "accepted") {
+      s.retries = 0
+      if (r.state === "upgrade") return end(true, "Update both apps and try again.")
+      if (r.state === "accepted" && r.media === "relay") await relay(s, r)
+      else if (r.state === "accepted") {
         if (!s.accepted) {
           s.accepted = true
+          s.canRelay = r.media === "web"
+          if (s.canRelay) scheduleRelay(s, 12000)
           clearTimeout(s.limit)
           s.limit = setTimeout(() => {
             if (active === s) end(true, "Could not connect on this network.")
@@ -283,17 +341,21 @@ export function voiceCalls(api, toast, I) {
       }
       if (active === s) s.timer = setTimeout(() => pulse(s), s.connected ? 5500 : 1250)
     } catch (e) {
-      if (active === s) end(true, e.message)
+      if (active !== s) return
+      if (e.message.startsWith("Connection unavailable") && !s.retries) {
+        s.retries = 1
+        s.timer = setTimeout(() => pulse(s), 1000)
+      } else end(true, e.message)
     }
   }
   async function dial(person) {
     if (active || !person?.following || !person.follower) return
-    const s = (active = { caller: true, username: person.username })
+    const s = (active = { caller: true, username: person.username, peer: person.id, photo: person.photo })
     show(s, "Opening microphone…")
     try {
       await prepare(s)
       if (active !== s) return
-      const r = await post("start", { peer: person.id })
+      const r = await post("start", { peer: person.id, media: "web" })
       if (active !== s) return post("end", { id: r.id })
       s.id = r.id
       s.label.textContent = "Calling…"
@@ -318,6 +380,7 @@ export function voiceCalls(api, toast, I) {
       if (!running || before !== active || active?.answering) return
       if (active?.incoming && active.id !== r.id) end(false, "Call ended")
       if (running && !active && r.state === "ringing") {
+        if (handled(r.id)) return
         const s = (active = { ...r, incoming: true })
         show(s, "Incoming voice call")
         s.limit = setTimeout(() => {

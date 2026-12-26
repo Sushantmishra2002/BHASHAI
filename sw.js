@@ -1,11 +1,12 @@
 // Cache only the public app shell. Never cache account or provider requests.
-const name = "bhshai-shell-2"
+const name = "bhshai-shell-3"
 const shell = [
   "./",
   "index.html",
   "app.css",
   "app.js",
   "media.js",
+  "relay.js",
   "scripts.js",
   "icons.js",
   "languages.tsv",
